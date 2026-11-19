@@ -48,7 +48,7 @@ def add_geometries(rainfall_events_all_df, CATCHMENTS):
 
     # Convert events dataframe to geodataframe
     rainfall_events_all_df = gpd.GeoDataFrame(rainfall_events_all_df,
-                            geometry=gpd.points_from_xy(rainfall_events_all_df["x_coord"], rainfall_events_all_df["y_coord"]), 
+                            geometry=gpd.points_from_xy(rainfall_events_all_df["rainpeak_x_coord"], rainfall_events_all_df["rainpeak_y_coord"]), 
                                               crs=regions_df.crs)
 
     # Remove old sjoin columns if this dataframe has been joined before
