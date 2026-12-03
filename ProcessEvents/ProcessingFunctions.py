@@ -4,6 +4,7 @@ import iris
 import glob
 import sys
 import cftime
+import datetime
 from scipy.ndimage import label, generate_binary_structure
 from shapely.geometry import box, MultiPolygon
 import cartopy.crs as ccrs
@@ -70,12 +71,19 @@ def find_wet_onset(values, time_coord, wet_thresh):
     t = time_coord.units.num2date(time_coord.points[first])
     return first, last, (t.year, t.month, t.day)
 
-def sm_day_before(sm_data, day_index, onset_day):
-    """(y, x) SM field for the day before onset_day, or NaNs if unavailable."""
-    idx = day_index.get(onset_day)
-    if idx is None or idx == 0:
+def sm_day_before(sm_data, day_index, onset_day, calendar='360_day'):
+    """(y, x) SM field for the day before onset_day, or NaNs if unavailable.
+
+    Works out the previous calendar date first and looks that up, rather than looking up
+    onset_day and stepping back one row. This matters when rain starts on 1 December for an
+    event that began on 30 November: 1 December is not in that hydro year's file, but the
+    day before (30 November) is.
+    """
+    day_before = cftime.datetime(*onset_day, calendar=calendar) - datetime.timedelta(days=1)
+    idx = day_index.get((day_before.year, day_before.month, day_before.day))
+    if idx is None:
         return np.full(sm_data.shape[1:], np.nan)
-    return sm_data[idx - 1]
+    return sm_data[idx]
 
 def build_catchment_mask(full_rain_cube, CATCHMENT_POLY):
     """"""
@@ -164,7 +172,7 @@ def extract_at_cell(yi, xi, event_cube, flood_numpy, event_idx, sm, prefix, WET_
         out[f'{prefix}_no_wet_hours'] = False
         out[f'{prefix}_first_wet_idx'] = first
         out[f'{prefix}_trimmed_duration_hrs'] = last - first + 1
-        sm_field = sm_day_before(sm.data, sm.day_index, anchor)
+        sm_field = sm_day_before(sm.data, sm.day_index, anchor, calendar=sm.times[0].calendar)
         out[f'{prefix}_sm_day_before_onset'] = float(sm_field[yi, xi])
 
     for depth, d in flood_numpy.items():
