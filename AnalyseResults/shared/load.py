@@ -12,18 +12,19 @@ EPOCHS = {"1990-2020": (1990, 2020), "2050-2080": (2050, 2080)}
 PERIODS = {"1990–2020": (1990, 2020), "2020–2050": (2020, 2050), "2050–2080": (2050, 2080)}  # boundary years go to the earlier period
 SEASON_MAP = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA', 9: 'SON', 10: 'SON', 11: 'SON'}
 
-def _labels(edges): return [f"{a}–{b}" for a, b in zip(edges[:-1], edges[1:])] if edges[-1] != np.inf else _labels(edges[:-1]) + [f"{edges[-2]}+"]
+def bin_labels(edges): return [f"{a}–{b}" for a, b in zip(edges[:-1], edges[1:])] if edges[-1] != np.inf else bin_labels(edges[:-1]) + [f"{edges[-2]}+"]
 INT_BINS = [30, 35, 40, 45, 50, 60, 70, np.inf]
 LOADING_BINS = [0, 20, 40, 60, 80, 100]
 PEAK_SHARE_BINS = [0, 0.20, 0.40, 0.60, 0.80, 1]
 HC_BINS = [0, 0.5, 1, 1.5, 2, 3, 5, 8]
 ACC_BINS = [30, 50, 70, 100, 140, 180, 220, np.inf]
+INT_LABELS, LOADING_LABELS, PEAK_SHARE_LABELS, HC_LABELS, ACC_LABELS = [bin_labels(b) for b in (INT_BINS, LOADING_BINS, PEAK_SHARE_BINS, HC_BINS, ACC_BINS)]
 BINS = {"intensity_bin": ("rainpeak_peak_value", INT_BINS), "loading_bin": ("d50", LOADING_BINS), "peak_share_bin": ("peak_share", PEAK_SHARE_BINS),
         "hc_bin": ("hc_at_peak", HC_BINS), "accumulation_bin": ("total_acc", ACC_BINS)}
 
 def add_bins(df):
     """Add the standard bins (intensity, loading, peak share, hydraulic conductivity, accumulation) and peak_class."""
-    for name, (col, edges) in BINS.items(): df[name] = pd.cut(df[col], bins=edges, labels=_labels(edges), include_lowest=True)
+    for name, (col, edges) in BINS.items(): df[name] = pd.cut(df[col], bins=edges, labels=bin_labels(edges), include_lowest=True)
     df["peak_class"] = pd.cut(df["peak_share"], [0, 0.5, 0.8, 1.0], labels=["spread", "mixed", "peak-dominated"], include_lowest=True)
     return df
 
