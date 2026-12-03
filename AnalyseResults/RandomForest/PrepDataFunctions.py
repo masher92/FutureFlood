@@ -12,7 +12,7 @@ def prep_data(fp, remove_events_with_zero_flooding):
     # rainfall_events_all_df["length"] = (rainfall_events_all_df["stop_idx"] - rainfall_events_all_df["start_idx"]).astype("float32")
 
     if remove_events_with_zero_flooding == True:
-        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['10cm_area']>0.1]
+        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['rainpeak_10cm_area']>0.1]
     
     return rainfall_events_all_df
 
@@ -68,7 +68,7 @@ def prep_for_modelling (fp, remove_events_with_zero_flooding):
     rainfall_events_all_df = rainfall_events_all_df.drop(columns=to_be_removed, errors='ignore').copy()
     
     if remove_events_with_zero_flooding == True:
-        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['10cm_area']>0.1]
+        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['rainpeak_10cm_area']>0.1]
     
     return rainfall_events_all_df
     

@@ -8,7 +8,7 @@ from config import REGIONS_SHP
 
 def plot_depth_by_intensity_for_timeslices(df):
 
-    binned = (df.groupby(["geo_region", "period", "intensity_bin"],observed=True)["10cm_area"].agg(["mean", "median", "count"])
+    binned = (df.groupby(["geo_region", "period", "intensity_bin"],observed=True)["rainpeak_10cm_area"].agg(["mean", "median", "count"])
               .reset_index())
 
     ### Set colors

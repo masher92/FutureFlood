@@ -45,8 +45,9 @@ Stages:
 3. **Analyse** — `AnalyseResults/` notebooks read `FINAL_TABLE` from config (except `Checking` and
    `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables on purpose). Old column names `d50_n` etc. and
    `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
-   not necessarily numerically identical. Some notebooks still use older names such as `max_precip` (now
-   `rainpeak_peak_value`) and `x_coord`/`y_coord` (now `rainpeak_x_coord`/`rainpeak_y_coord`). `RandomForest/` is a numbered
+   not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
+   `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
+   names survive only in notebooks that read the old tables, and in `Functions_AnalyseResults.partial_r2_for_catchment`. `RandomForest/` is a numbered
    workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
    to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`.
 
@@ -65,8 +66,9 @@ Stages:
 - Grids are OSGB (EPSG:27700). Rainfall/flood/soil 5 km arrays must align; code subsets to catchment bbox and keeps
   offsets so local indices map back to the full grid (`*_global` vs local columns).
 - Catchments are CEH hydrometric areas (`HA_NUM`), looked up via `CATCHMENT_LOOKUP_DICT` in `config.py`.
-- Flood thresholds are 10 cm and 30 cm; the common response variable is `10cm_area` or the derived
-  `prop_floodable_area_flooded`.
+- Flood thresholds are 10 cm and 30 cm; the common response variable is `rainpeak_10cm_area` or the derived
+  `prop_floodable_area_flooded`. `rainpeak_*` columns describe the cell with the event's peak rainfall; `floodpeak_*`
+  columns describe the cell with the most flooding — an alternative framing not used at present, kept in case.
 - Processing loops skip catchments/ensemble members whose output file already exists (resumable); delete partial output
   to force a rerun.
 - Style: notebooks with banner-comment sections, functions pulled into sibling `.py` modules. Match that style when

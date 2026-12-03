@@ -5,7 +5,7 @@ import numpy as np
 
 def find_linear_relationship (df, variable1):
     x = df[variable1]
-    y = df["10cm_area"]
+    y = df["rainpeak_10cm_area"]
 
     # Simple regression: flood area ~ rainfall intensity
     slope, intercept, r_value, p_value, std_err = linregress(x, y)
