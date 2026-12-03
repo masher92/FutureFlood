@@ -42,21 +42,26 @@ Stages:
      New derived variables should follow this pattern rather than writing another full copy of the table.
    - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
    - Full step table: `ProcessEvents/readme.md`.
-3. **Analyse** — `AnalyseResults/` notebooks read `FINAL_TABLE` from config (except `Checking` and
-   `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables on purpose). Old column names `d50_n` etc. and
+3. **Analyse** — `AnalyseResults/` is grouped by research question: `1_DriverChanges/` (how rainfall, seasonality,
+   soil moisture and temporal loading change), `2_FloodResponse/` (flooding vs rainfall, soil moisture and timing; rainfall
+   type, critical duration, physically similar cells, landscape clusters), `3_FutureRisk/` (spatial, cluster and regional
+   change in flood risk), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
+   `FINAL_TABLE` from config (except `Checking` and `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables
+   on purpose). Old column names `d50_n` etc. and
    `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
-   names survive only in notebooks that read the old tables, and in `Functions_AnalyseResults.partial_r2_for_catchment`. `RandomForest/` is a numbered
+   names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
    workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
-   to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`.
+   to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`
+   (notebooks elsewhere that use them add `sys.path.insert(1, '../4_RandomForest')`).
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
    `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
-`Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `ZeroFloodPixelInvestigations/`, `ProcessEvents/HighValuesCheck/`,
+`Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,
 `X.*` notebooks and `*-Copy1` notebooks are exploratory, superseded or diagnostic.
 
 ## Conventions and gotchas
