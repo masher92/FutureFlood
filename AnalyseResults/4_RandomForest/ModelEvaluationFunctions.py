@@ -287,3 +287,25 @@ def summarise_grouped_shap(shap_df, individual_variables, variable_groups):
         "SHAP_sd_abs": combined.abs().std().values,
     }).sort_values("SHAP_mean_abs", ascending=False).reset_index(drop=True)
     return summary, group_shap_df
+
+
+# Label -> a column that identifies a correlated predictor group (a group gets the label if it contains that column)
+GROUP_ANCHORS = {"Total event rainfall": "rainpeak_total_precip", "Soil water-storing capacity": "fumax_at_peak",
+                 "Rainfall temporal loading": "d50", "Cell slope": "peak_cell_slope_avg", "Cell elevation": "peak_cell_elev_avg",
+                 "Storm footprint & nearby flooding (50%)": "cluster_n_cells_t50", "Storm footprint & nearby flooding (80%)": "cluster_n_cells_t80"}
+
+def name_groups(multi, corr, anchors=GROUP_ANCHORS):
+    """Name each multi-member group from groups_hierarchical by the anchors it contains, else by its most central member."""
+    gid_labels = {}
+    for label, col in anchors.items():
+        hits = [gid for gid, members in multi.items() if col in members]
+        for gid in hits: gid_labels.setdefault(gid, []).append(label)
+        if not hits and col in corr: print(f"[info] anchor '{label}' ({col}) is in no multi-member group (singleton)")
+    named = {}
+    for gid, members in multi.items():
+        if gid in gid_labels: name = " / ".join(gid_labels[gid])  # joined if a merge combined two labels
+        else:
+            rep = corr.loc[members, members].abs().sum().idxmax()  # most "central" member
+            name = f"{rep} (+{len(members)-1})"; print(f"[info] {gid} unlabelled -> auto name '{name}': {members}")
+        named[name] = members
+    return named

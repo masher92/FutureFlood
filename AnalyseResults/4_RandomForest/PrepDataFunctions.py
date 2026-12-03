@@ -72,3 +72,35 @@ def create_temporal_subset (df, filter_before_or_after, filter_year):
     df.reset_index(inplace=True, drop=True)
     
     return df     
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Model evaluation settings shared by '3. ModelPerformanceEvaluation' and '3b. ModelPerformanceByCluster'
+# ---------------------------------------------------------------------------------------------------------------------
+# Predictor sets to toggle between (PREDICTORS setting) and compare: rainfall magnitude only vs everything
+PREDICTOR_SETS = {
+    "rainfall": ['rainpeak_peak_value', 'rainpeak_total_precip'],
+    "full": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset',
+             'peak_position_ratio', 'd50', 'gini', 'time_based_std', 'dry_ratio', 'max_quartile_index',
+             'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'peak_cell_urban_prop',
+             'cluster_n_cells_t50', 'cluster_n_cells_t80', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
+             'cluster_flood_10_area_t60_new', 'cluster_flood_10_area_t80_new', 'random_variable']}
+
+# Event subsets to toggle between (SUBSET setting); applied after keeping events with more than one wet timestep
+SUBSETS = {"all": lambda d: d,
+           "noScotland": lambda d: d[d['rainpeak_y_coord'] < 560000],    # drop events north of 560 km northing
+           "unimodal": lambda d: d[d['modality'] == 'unimodal'],          # single-peaked storms only
+           "flooded": lambda d: d[d['rainpeak_10cm_area'] > 0.05]}        # drop events with (near) zero flooding
+
+def load_evaluation_data(fp, subset="all"):
+    """Events up to 2020 for model evaluation: modelling table, derived predictors and target, then the SUBSETS filter."""
+    df = prep_for_modelling(fp, remove_events_with_zero_flooding=False)
+    df = df[df['rainpeak_sm_day_before_onset'].notna()].copy()
+    df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
+    df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
+    df['peak_share'] = df['peak_share'] * 100
+    for side in ['before', 'after']: df[f'rainfall_{side}_peak_pct'] = df[f'rainfall_{side}_peak'] / df['rainpeak_total_precip'] * 100
+    for t in ['t60', 't80']: df[f'cluster_flood_10_area_{t}_new'] = df[f'cluster_flood_10_area_{t}'] - df['rainpeak_10cm_area']  # flooding in the rest of the storm cluster
+    df = create_temporal_subset(df, "before", 2020)
+    df = SUBSETS[subset](df[df['length_of_active_rain'] > 1]).reset_index(drop=True)
+    print(f"{subset}: {len(df)} events")
+    return df

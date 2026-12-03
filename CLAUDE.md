@@ -54,7 +54,10 @@ Stages:
    names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
    workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
    to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`
-   (notebooks elsewhere that use them add `sys.path.insert(1, '../4_RandomForest')`).
+   (notebooks elsewhere that use them add `sys.path.insert(1, '../4_RandomForest')`). The two evaluation notebooks
+   (`3. ModelPerformanceEvaluation`, `3b. ModelPerformanceByCluster`) are driven by `SUBSET` and `PREDICTORS` settings
+   at the top, whose options are `SUBSETS` and `PREDICTOR_SETS` in `PrepDataFunctions.py` (add a new subset or predictor
+   set there rather than copying a notebook); each run saves its results to `Data/Models/evaluation/`.
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
