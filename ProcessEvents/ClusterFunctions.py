@@ -10,14 +10,11 @@ import geopandas as gpd
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score, silhouette_samples
 
-from config import RAINFALL_CSV_DIR, CATCHMENT_LOOKUP_DICT, OUT_DIR, CATCHMENTS, ENSEMBLE_MEMBERS
+from config import RAINFALL_CSV_DIR, CATCHMENT_LOOKUP_DICT, OUT_DIR, CATCHMENTS, ENSEMBLE_MEMBERS, SM_ROOT, POROSITY_CSV, SOIL_TEXTURE_DIR, RAWLS_LOOKUP_FP, DEM_DIR
 from HelperFunctions import (extract_ha_num, load_soil_grids, aggregate_to_coarse_grid, 
                             find_matching_netcdf, filter_closer_to_catchment_xr_bounds)
 
-NETCDF_DIR = "/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/"
-POROSITY_CSV = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/SoilTexture/USDA_soil_texture_effective_porosity.csv"
-SOIL_TEXTURE_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/soil_texture/"
-SOILS_LOOKUP_CSV = "../../Data/Rawls_soil_lookup.csv"
+NETCDF_DIR, SOILS_LOOKUP_CSV = SM_ROOT, RAWLS_LOOKUP_FP
 
 def summarise_cluster_similarity(gb_gdf, cluster_col, feature_cols):
 
@@ -59,7 +56,7 @@ def build_catchment_grid(TARGET_HA):
     CATCHMENT_POLY = boundary_gdf.geometry.iloc[0]
 
     # ---------- DEM and slope (30 m) ----------
-    dem_path = f"/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/dem/dem_filled_30m_{TARGET_HA}.tif"
+    dem_path = f"{DEM_DIR}dem_filled_30m_{TARGET_HA}.tif"
     dem_da = rxr.open_rasterio(dem_path, masked=True).squeeze()
     res_x, res_y = dem_da.rio.resolution()
     dz_dy, dz_dx = np.gradient(dem_da.values, abs(res_y), abs(res_x))

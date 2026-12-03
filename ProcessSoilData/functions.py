@@ -11,8 +11,11 @@ import iris
 import cartopy.crs as ccrs
 import iris.quickplot as qplt
 from tqdm import tqdm
+import sys
+sys.path.insert(1, '../ProcessEvents')
+from config import LA_FF
 
-GRID_5KM_FILE = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"
+GRID_5KM_FILE = LA_FF + "UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"
 
 def aggregate_to_5km(
     raster,

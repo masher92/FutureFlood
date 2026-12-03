@@ -2,6 +2,9 @@ import matplotlib.pyplot as plt
 import geopandas as gpd
 import matplotlib.gridspec as gridspec
 import numpy as np
+import os, sys
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../ProcessEvents'))  # find config.py from any working directory
+from config import REGIONS_SHP
 
 def plot_depth_by_intensity_for_timeslices(df):
 
@@ -39,7 +42,7 @@ def plot_depth_by_intensity_for_timeslices(df):
     
 def add_geometries(rainfall_events_all_df, CATCHMENTS):
     # Get shape file
-    regions_shp = "/scratch/hydro5/users/la17355/FUTURE-FLOOD/Results/Pluvial/v4/#ss/plots/most_exposed_events_visualisation/by_region/ukcp18-uk-land-region-hires.shp"
+    regions_shp = REGIONS_SHP
     regions_df = gpd.read_file(regions_shp)
 
     # Create columns on regions_df and catchments_df (CATCHMENTS) with each of their geometries

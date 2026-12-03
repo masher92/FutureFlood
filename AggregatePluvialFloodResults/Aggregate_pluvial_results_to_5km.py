@@ -228,11 +228,14 @@ import xarray as xr
 import rioxarray as rxr
 import numpy as np
 from rasterio.transform import from_bounds
+import sys
+sys.path.insert(1, '../ProcessEvents')
+from config import FLOOD_ROOT, FLOOD_TIFS_DIR, LA_FF, LA_FF5
 
 # -----------------------------
 # CONFIG
 # -----------------------------
-ROOT_DIR = "/scratch/hydro5/users/la17355/FUTURE-FLOOD/Results/Pluvial/v4"
+ROOT_DIR = LA_FF5 + "Results/Pluvial/v4"
 # OUTPUT_DIR = f"/scratch/hydro4/users/kv25483/FutureFlood/Data/PluvialResults/5km_total/Catchment_{HA_NUM}"
 
 TIFS_DIR = os.path.join(ROOT_DIR, "tifs")
@@ -248,10 +251,10 @@ WRITE_QA_GRID_INDEX_TIF = False
 QA_MAX_EVENTS_PER_THRESHOLD = 1
 
 # Input grid
-GRID_5KM_FILE = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"
+GRID_5KM_FILE = LA_FF + "UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"
 # GRID_5KM_FILE = "/scratch/hydro5/users/ld14116/SDM_bias_correction/Hourly/01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_20801101-20801130.nc"
 
-files = os.listdir("/scratch/hydro5/users/la17355/FUTURE-FLOOD/Results/Pluvial/v4/tifs/")
+files = os.listdir(FLOOD_TIFS_DIR)
 
 # Extract everything after 'Ens15_'
 catchment_numbers = set()
@@ -264,7 +267,7 @@ for f in files:
 # FILTER TO ONLY INCOMPLETE CATCHMENTS
 # -----------------------------
 def all_outputs_exist(ha_num):
-    out_dir_base = f"/scratch/hydro4/users/kv25483/FutureFlood/Data/PluvialResults/5km_total/Catchment_{ha_num}"
+    out_dir_base = f"{FLOOD_ROOT}Catchment_{ha_num}"
     for ens in ENSEMBLE_MEMBERS:
         for thr in THRESHOLDS:
             out_dir = os.path.join(out_dir_base, f"Ens{ens}_{ha_num}", thr)
@@ -283,7 +286,7 @@ print(f"{len(catchments_to_run)} catchments to process: {sorted(catchments_to_ru
 
 for HA_NUM in catchments_to_run:
     print(f"Running for {HA_NUM}")
-    OUT_DIR = f"/scratch/hydro4/users/kv25483/FutureFlood/Data/PluvialResults/5km_total/Catchment_{HA_NUM}"
+    OUT_DIR = f"{FLOOD_ROOT}Catchment_{HA_NUM}"
     print(f"Outputs to be stored in {OUT_DIR}")
     
     # -----------------------------

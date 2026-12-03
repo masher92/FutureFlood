@@ -32,14 +32,17 @@ from shapely.geometry import box
 from soil_pipeline import (CRS_TARGET,POROSITY_CSV,SOIL_TEXTURE_DIR,STATIC_LU_PATH,array_to_dataarray,
                            load_porosity_grids,resample_to_30m_array,)
 from functions import aggregate_to_5km
+import sys
+sys.path.insert(1, '../ProcessEvents')
+from config import DATA_DIR, LA_FF5, MOLLY_DIR_FF
 
-VOL_SM_ROOT = ("/scratch/hydro5/users/la17355/FUTURE-FLOOD/UKCP_soil_moisture/volumetric_30m/soil_depth_missing_tests/")
+VOL_SM_ROOT = (LA_FF5 + "UKCP_soil_moisture/volumetric_30m/soil_depth_missing_tests/")
 
 # NOTE: matches the production pipeline's OUTPUT_VOL_DIR location
 # (kv25483's scratch space) -- double check this is deliberate.
-OUTPUT_NC_DIR = "/scratch/hydro4/users/kv25483/FutureFlood/Data/SoilDynamicVariables/combined_from_tif/"
+OUTPUT_NC_DIR = DATA_DIR + "SoilDynamicVariables/combined_from_tif/"
 
-LOG_DIR = "/scratch/hydro4/users/kv25483/FutureFlood"
+LOG_DIR = MOLLY_DIR_FF
 
 
 def build_dem_info_from_tif(tif_path):

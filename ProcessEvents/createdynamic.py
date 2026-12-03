@@ -19,26 +19,20 @@ print("hellO")
 # --------------------------
 CRS_TARGET = "EPSG:27700"
 
-DEM_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/dem/"
-CSV_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall_events/fixed_threshold_30mm_with_volume/"
-NETCDF_DIR = "/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/"
-SOIL_TEXTURE_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/soil_texture/"
-POROSITY_CSV = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/SoilTexture/USDA_soil_texture_effective_porosity.csv"
-SOILS_LOOKUP_CSV = "../../../Data/Rawls_soil_lookup.csv"  # USDA_soil, Hydraulic_conductivity
 
 sys.path.insert(1, '../')
 from functions import filter_closer_to_catchment_xr_bounds
 from helper_functions import *
 
 
-from config import CATCHMENT_LOOKUP_DICT, ENSEMBLE_MEMBERS, CATCHMENTS, OUT_DIR
-event_details_fp = 'EventDetails_v4'
+from config import CATCHMENT_LOOKUP_DICT, ENSEMBLE_MEMBERS, CATCHMENTS, OUT_DIR, DEM_DIR, SOIL_TEXTURE_DIR, POROSITY_CSV, SM_ROOT, RAINFALL_CSV_DIR, RAWLS_LOOKUP_FP
+CSV_DIR, NETCDF_DIR, SOILS_LOOKUP_CSV = RAINFALL_CSV_DIR, SM_ROOT, RAWLS_LOOKUP_FP  # SOILS_LOOKUP_CSV: USDA_soil, Hydraulic_conductivity
 
 
 print(len(list(CATCHMENT_LOOKUP_DICT.keys())))
 for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
     
-    outpath = f"/scratch/hydro4/users/kv25483/FutureFlood/Data/{event_details_fp}/Catchment_{TARGET_HA}/DynamicSoilTings.csv"
+    outpath = f"{OUT_DIR}Catchment_{TARGET_HA}/DynamicSoilTings.csv"
     if os.path.exists(outpath):
         print(TARGET_HA, ": Already exists")
         continue      
@@ -95,7 +89,7 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
     # 3. Aggregate static soil variables to 5 km (porosity + Lu grids (aligned to the same soil-texture raster))
     # --------------------------
     # Get one soil_moisture file for using to define shape 
-    soil_moisture_5km_fp = '/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/Ens_10/r001i1p02242_20651201-20661130_mrso.nc'
+    soil_moisture_5km_fp = SM_ROOT + 'Ens_10/r001i1p02242_20651201-20661130_mrso.nc'
     with xr.open_dataset(soil_moisture_5km_fp) as soil_moisture_5km:
         grav_clipped = filter_closer_to_catchment_xr_bounds(
                 soil_moisture_5km.isel(time=0), CATCHMENT_POLY)["moisture_content_of_soil_layer"]
@@ -131,7 +125,7 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
         print(ENSEMBLE, ENSEMBLE_INT, ENSEMBLE_STR )
 
         # Get event data for this ensemble member
-        csv_dir = '/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall_events/fixed_threshold_30mm_with_volume/'
+        csv_dir = RAINFALL_CSV_DIR
         csv_path = csv_dir +  f'{catchment_name}_{ENSEMBLE_STR}_full_events_with_event_nums.csv'
         events_df = pd.read_csv(csv_path)
         # events_df = events_df[events_df['peaks']<130].copy()

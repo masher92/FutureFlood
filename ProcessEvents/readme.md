@@ -20,8 +20,8 @@ Run the numbered notebooks in order, from inside this folder (they import `confi
 | Static soil parameters | `Data/SoilStaticVariables/` (from `ProcessSoilData/CreateStaticSoilParameters`) |
 | Catchment polygons / lookup | set in `config.py` |
 
-Shared settings (`OUT_DIR`, `ENSEMBLE_MEMBERS`, catchment lookup) are in `config.py`. Several notebooks also set
-`event_details_fp = 'EventDetails_v4'` near the top; keep this the same in every step.
+All paths and settings are in `config.py`, which every notebook in the repo imports. To switch the whole pipeline to
+another version (e.g. v5), change `EVENT_DETAILS_VERSION` and `FLOOD_RESULTS_VERSION` at the top of it.
 
 ---
 

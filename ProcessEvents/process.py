@@ -10,17 +10,14 @@ from ProcessingFunctions import (load_flood_arrays, load_rainfall_events, add_hy
                                  find_spatial_stats_around_peak)
 
 # ── Config ────────────────────────────────────────────────────────────────────
-from config import RAINFALL_CSV_DIR, CATCHMENT_LOOKUP_DICT, OUT_DIR, CATCHMENTS, ENSEMBLE_MEMBERS 
+from config import RAINFALL_CSV_DIR, CATCHMENT_LOOKUP_DICT, OUT_DIR, CATCHMENTS, ENSEMBLE_MEMBERS, FLOOD_ROOT, RAIN_CUBE_ROOT, SM_ROOT
 
-FLOOD_ROOT = "/scratch/hydro4/users/kv25483/FutureFlood/Data/PluvialResults/5km_total/"
-RAIN_ROOT = "/scratch/hydro4/users/kv25483/FutureFlood/Data/EventDetails_v4/"
-RAIN_CUBE_ROOT = f"/scratch/hydro5/users/ld14116/SDM_bias_correction/Hourly/"
-SM_ROOT =   '/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/'
+RAIN_ROOT = OUT_DIR
 
 WET_THRESH   = 0.1          # mm/hr; an hour counts as wet above this
 FLOOD_DEPTHS = [10, 30]     # cm
 
-full_rain_cube = get_rainfall_cube_subsection(2015, '01', f"/scratch/hydro5/users/ld14116/SDM_bias_correction/Hourly/01/", 1, 2)
+full_rain_cube = get_rainfall_cube_subsection(2015, '01', RAIN_CUBE_ROOT + "01/", 1, 2)
 
 all_catchments = set(CATCHMENT_LOOKUP_DICT.keys())
 catchments_with_flood_output = []

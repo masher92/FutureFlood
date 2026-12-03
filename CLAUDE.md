@@ -15,13 +15,10 @@ archived under `Old/`, mirroring their original folder.
 
 ## Data flow (big picture)
 
-Inputs live outside this repo, mostly owned by other users — treat them as read-only:
-- Rainfall event CSVs: `/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall_events/fixed_threshold_30mm_with_volume/`
-- Bias-corrected hourly rainfall cubes: `/scratch/hydro5/users/ld14116/SDM_bias_correction/Hourly/{ens}/`
-- Soil moisture (mrso): `/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/`
-- DEMs, soil texture, 30 m flood tifs: `/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/` and `.../Results/Pluvial/v4/`
-
-Outputs go to `../Data/` (i.e. `/scratch/hydro4/users/kv25483/FutureFlood/Data/`), not into this repo.
+**All paths and settings live in `ProcessEvents/config.py`** — never hard-code a path in a notebook; import it from
+config instead (add a new name there if needed). Inputs (`RAINFALL_CSV_DIR`, `RAIN_CUBE_ROOT`, `SM_ROOT`, `DEM_DIR`,
+`SOIL_TEXTURE_DIR`, `FLOOD_TIFS_DIR`, `REGIONS_SHP`, …) live outside this repo, mostly owned by other users — treat them
+as read-only. Outputs go under `DATA_DIR` (`/scratch/hydro4/users/kv25483/FutureFlood/Data/`), not into this repo.
 
 Stages:
 1. **Prepare inputs**
@@ -45,10 +42,11 @@ Stages:
      New derived variables should follow this pattern rather than writing another full copy of the table.
    - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
    - Full step table: `ProcessEvents/readme.md`.
-3. **Analyse** — `AnalyseResults/` notebooks. Many still read older tables (`all_catchments_with_topo_andclusters.pkl`,
-   or `all_catchments_with_topo_and_temporal.pkl`, which no longer exists and used old column names `d50_n`,
-   `mean_sm_2_before_event` — superseded by `d50` from step 3 and `rainpeak_sm_day_before_onset` from step 1, which are
-   not necessarily numerically identical). `RandomForest/` is a numbered
+3. **Analyse** — `AnalyseResults/` notebooks read `FINAL_TABLE` from config (except `Checking` and
+   `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables on purpose). Old column names `d50_n` etc. and
+   `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
+   not necessarily numerically identical. Some notebooks still use older names such as `max_precip` (now
+   `rainpeak_peak_value`) and `x_coord`/`y_coord` (now `rainpeak_x_coord`/`rainpeak_y_coord`). `RandomForest/` is a numbered
    workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
    to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`.
 
@@ -57,10 +55,11 @@ Stages:
 
 ## Conventions and gotchas
 
-- Notebooks import sibling modules by plain name (`from HelperFunctions import ...`, `from config import ...`), so they
-  must be run with the notebook's own folder as the working directory. Relative paths like `../../Data/` depend on it too.
-- Version switches are string variables near the top of notebooks: `event_details_fp = 'EventDetails_v4'` (v5 exists)
-  and `flood_5km_results_fp = "5km_total"`. Keep them consistent across steps.
+- Notebooks import sibling modules by plain name and reach config with `sys.path.insert(1, '../ProcessEvents')` (or
+  `'../../ProcessEvents'` one folder deeper), so run them with the notebook's own folder as the working directory.
+  Shared `.py` helpers that need config locate it from `__file__` instead, because they're imported from several folders.
+- Version switches are `EVENT_DETAILS_VERSION` and `FLOOD_RESULTS_VERSION` at the top of `config.py` (v5 exists);
+  `OUT_DIR`, `FLOOD_ROOT` and `FINAL_TABLE` follow from them.
 - UKCP data uses a 360-day calendar (`cftime`) and hydrological years running 1 Dec–30 Nov; files are named
   `..._{yr-1}1201-{yr}1130_...`. Events in early December may need the previous year's file.
 - Grids are OSGB (EPSG:27700). Rainfall/flood/soil 5 km arrays must align; code subsets to catchment bbox and keeps

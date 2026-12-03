@@ -36,33 +36,33 @@ import rioxarray  # Registers the .rio accessor used by xarray.
 import xarray as xr
 from rasterio.warp import Resampling, reproject
 from shapely.geometry import box
+import sys
+sys.path.insert(1, '../ProcessEvents')
+from config import DATA_DIR, DEM_DIR, LA_FF, POROSITY_CSV, SM_ROOT, SOIL_STATIC_DIR, SOIL_TEXTURE_DIR, MOLLY_DIR_FF
 
 # --------------------------
 # Configuration
 # --------------------------
 CRS_TARGET = "EPSG:27700"
 
-DEM_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/dem/"
-CSV_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/UKCP_rainfall_events/fixed_threshold_30mm/"
-NETCDF_DIR = "/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/"
-SHAPEFILE_PATH = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/CEH_catchments/CEH_IHU_with_coastline/hyd_areas_GB_with_subcatchments.shp"
-SOIL_TEXTURE_DIR = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/Model_builds/Pluvial/v4/soil_texture/"
-POROSITY_CSV = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/Data/SoilTexture/USDA_soil_texture_effective_porosity.csv"
+CSV_DIR = LA_FF + "UKCP_rainfall_events/fixed_threshold_30mm/"
+NETCDF_DIR = SM_ROOT
+SHAPEFILE_PATH = LA_FF + "Data/CEH_catchments/CEH_IHU_with_coastline/hyd_areas_GB_with_subcatchments.shp"
 
 # Static 30 m soil rasters (texture-only, don't vary by event).
-STATIC_LU_PATH = "../../Data/SoilStaticVariables/Mean_EffectiveDepth_GB_30m.nc"
+STATIC_LU_PATH = SOIL_STATIC_DIR + "Mean_EffectiveDepth_GB_30m.nc"
 # Not used by the production pipeline below -- remaining_capacity is
 # computed locally from porosity_data * Lu. Kept here only for reference /
 # use by a separate QA check script.
-STATIC_FUMAX_PATH = "../../Data/SoilStaticVariables/Mean_FUmax_GB_30m.nc"
+STATIC_FUMAX_PATH = SOIL_STATIC_DIR + "Mean_FUmax_GB_30m.nc"
 
 # Single combined-netCDF output root:
 #   <OUTPUT_VOL_DIR>/<ensemble>/nc/<HA_NUM>/*.nc
 # NOTE: this currently points at kv25483's scratch space, not la17355's --
 # worth double-checking this is deliberate before running at scale.
-OUTPUT_VOL_DIR = "/scratch/hydro4/users/kv25483/FutureFlood/Data/SoilDynamicVariables/volume/"
+OUTPUT_VOL_DIR = DATA_DIR + "SoilDynamicVariables/volume/"
 
-LOG_DIR = "/scratch/hydro4/users/kv25483/FutureFlood"
+LOG_DIR = MOLLY_DIR_FF
 
 DRY_RUN = False
 MAX_WORKERS = min(8, os.cpu_count() or 1)
