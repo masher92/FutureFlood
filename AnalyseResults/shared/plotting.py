@@ -43,19 +43,25 @@ def plot_all_with_regions(rainfall_events_all_df, variable, title, regions):
     fig.suptitle(title); fig.tight_layout()
 
 # ── Maps / spatial change ────────────────────────────────────────────────────────
-def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, timeperiod2, cmap="YlOrRd", show_change=True):
-    """Maps of {variable}_{timeperiod1} and {variable}_{timeperiod2} on a shared colour scale, plus their difference (show_change)."""
+def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, timeperiod2, cmap="YlOrRd", show_change=True,
+                             title_size=15, cbar_label_size=None, cbar_tick_size=None, shrink=0.7):
+    """Maps of {variable}_{timeperiod1} and {variable}_{timeperiod2} on a shared colour scale, plus their difference (show_change).
+    Colour-bar font sizes default to matplotlib's own."""
     var1, var2, change = f"{variable}_{timeperiod1}", f"{variable}_{timeperiod2}", f"{variable}_change"
     fig, axes = plt.subplots(1, 3 if show_change else 2, figsize=(15 if show_change else 10, 6))
     vmin, vmax = min(summary_gdf[var1].min(), summary_gdf[var2].min()), max(summary_gdf[var1].max(), summary_gdf[var2].max())
+    def style(ax, ttl):
+        ax.set_title(ttl, fontsize=title_size); ax.set_axis_off(); cb = fig.axes[-1]
+        if cbar_tick_size: cb.tick_params(labelsize=cbar_tick_size)
+        if cbar_label_size: cb.yaxis.label.set_size(cbar_label_size)
     for ax, var, period in zip(axes, [var1, var2], [timeperiod1, timeperiod2]):
-        summary_gdf.plot(column=var, ax=ax, cmap=cmap, edgecolor="black", linewidth=0.5, legend=True, vmin=vmin, vmax=vmax, legend_kwds={"shrink": 0.7, "label": unit})
-        ax.set_title(f"{title}\n{period}", fontsize=15); ax.set_axis_off()
+        summary_gdf.plot(column=var, ax=ax, cmap=cmap, edgecolor="black", linewidth=0.5, legend=True, vmin=vmin, vmax=vmax, legend_kwds={"shrink": shrink, "label": unit})
+        style(ax, f"{title}\n{period}")
     if show_change:
         summary_gdf[change] = summary_gdf[var2] - summary_gdf[var1]; lim = summary_gdf[change].abs().max()
         summary_gdf.plot(column=change, ax=axes[2], cmap="RdBu_r", edgecolor="black", linewidth=0.5, legend=True, vmin=-lim, vmax=lim,
-                         legend_kwds={"shrink": 0.7, "label": f"Change in {unit}"})
-        axes[2].set_title(f"Change\n{timeperiod2} − {timeperiod1}", fontsize=15); axes[2].set_axis_off()
+                         legend_kwds={"shrink": shrink, "label": f"Change in {unit}"})
+        style(axes[2], f"Change\n{timeperiod2} − {timeperiod1}")
     fig.tight_layout()
 
 # ── Block maps: per-block statistics (spatial.block_stats) as before | after | change (| % change) ────────────────────
