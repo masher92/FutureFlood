@@ -58,7 +58,10 @@ Stages:
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
-   `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. `prep_data` / `prep_for_modelling` are wrappers around
+   `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.block_stats`/`block_grid`
+   with `plotting.change_maps`/`section_figure` (regular blocks) or `stats.regional_change_summary` with
+   `plotting.make_spatial_change_plot` (regions): extend these with an option rather than copying them into a notebook.
+   `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
 `Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,

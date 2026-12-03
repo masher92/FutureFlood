@@ -1,7 +1,9 @@
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
-from matplotlib.colors import Normalize
+from matplotlib.colors import Normalize, PowerNorm
+from matplotlib.collections import LineCollection
 from matplotlib.cm import ScalarMappable
 from scipy.stats import linregress
 
@@ -41,14 +43,71 @@ def plot_all_with_regions(rainfall_events_all_df, variable, title, regions):
     fig.suptitle(title); fig.tight_layout()
 
 # ── Maps / spatial change ────────────────────────────────────────────────────────
-def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, timeperiod2):
-    """Side-by-side maps of {variable}_{timeperiod1} and {variable}_{timeperiod2}."""
-    fig, axes = plt.subplots(1, 2, figsize=(10, 6)); axes = axes.flatten()
-    for ax, period in zip(axes, [timeperiod1, timeperiod2]):
-        summary_gdf.plot(column=f"{variable}_{period}", ax=ax, cmap="YlOrRd", edgecolor="black", linewidth=0.5, legend=True, legend_kwds={"label": "n"})
-        cbar = ax.get_figure().axes[-1]; cbar.tick_params(labelsize=15); cbar.set_ylabel(unit, fontsize=14)
-        ax.set_title(f"{title} \n{period}", fontsize=18); ax.set_axis_off()
+def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, timeperiod2, cmap="YlOrRd", show_change=True):
+    """Maps of {variable}_{timeperiod1} and {variable}_{timeperiod2} on a shared colour scale, plus their difference (show_change)."""
+    var1, var2, change = f"{variable}_{timeperiod1}", f"{variable}_{timeperiod2}", f"{variable}_change"
+    fig, axes = plt.subplots(1, 3 if show_change else 2, figsize=(15 if show_change else 10, 6))
+    vmin, vmax = min(summary_gdf[var1].min(), summary_gdf[var2].min()), max(summary_gdf[var1].max(), summary_gdf[var2].max())
+    for ax, var, period in zip(axes, [var1, var2], [timeperiod1, timeperiod2]):
+        summary_gdf.plot(column=var, ax=ax, cmap=cmap, edgecolor="black", linewidth=0.5, legend=True, vmin=vmin, vmax=vmax, legend_kwds={"shrink": 0.7, "label": unit})
+        ax.set_title(f"{title}\n{period}", fontsize=15); ax.set_axis_off()
+    if show_change:
+        summary_gdf[change] = summary_gdf[var2] - summary_gdf[var1]; lim = summary_gdf[change].abs().max()
+        summary_gdf.plot(column=change, ax=axes[2], cmap="RdBu_r", edgecolor="black", linewidth=0.5, legend=True, vmin=-lim, vmax=lim,
+                         legend_kwds={"shrink": 0.7, "label": f"Change in {unit}"})
+        axes[2].set_title(f"Change\n{timeperiod2} − {timeperiod1}", fontsize=15); axes[2].set_axis_off()
     fig.tight_layout()
+
+# ── Block maps: per-block statistics (spatial.block_stats) as before | after | change (| % change) ────────────────────
+def block_outline(ax, occ, grid, lw=1.0):
+    """Outline of the occupied blocks: draws only the edges whose neighbour is empty."""
+    GX, GY = grid; h = (GX[1] - GX[0]) / 2; padded = np.pad(occ, 1, constant_values=False); segs = []
+    for i, j in zip(*np.nonzero(occ)):  # rows -> GY, cols -> GX
+        x, y = GX[j], GY[i]
+        if not padded[i, j + 1]: segs.append([(x - h, y - h), (x + h, y - h)])      # empty below
+        if not padded[i + 2, j + 1]: segs.append([(x - h, y + h), (x + h, y + h)])  # empty above
+        if not padded[i + 1, j]: segs.append([(x - h, y - h), (x - h, y + h)])      # empty left
+        if not padded[i + 1, j + 2]: segs.append([(x + h, y - h), (x + h, y + h)])  # empty right
+    lc = LineCollection(segs, colors="black", linewidths=lw, zorder=100, capstyle="projecting"); lc.set_clip_on(False); ax.add_collection(lc)
+
+def block_map(ax, s, cmap, title, label, vmin=None, vmax=None, gamma=None, diverging=False, extend="neither", grid=None, fontsize=13):
+    """One map of a (gx, gy)-indexed series. grid (spatial.block_grid) gives every panel the same extent and outlines the blocks."""
+    z = s.unstack("gx").sort_index() if grid is None else s.unstack("gx").reindex(index=grid[1], columns=grid[0])
+    if diverging: kw = dict(vmin=-vmax, vmax=vmax)
+    elif gamma is not None: kw = dict(norm=PowerNorm(gamma=gamma, vmin=vmin, vmax=vmax))
+    else: kw = dict(vmin=vmin, vmax=vmax)
+    pc = ax.pcolormesh(z.columns, z.index, z.to_numpy(), cmap=cmap, shading="nearest", zorder=1, **kw)
+    if grid is not None: block_outline(ax, np.isfinite(z.to_numpy()), grid); ax.set_xlim(grid[0][0], grid[0][-1]); ax.set_ylim(grid[1][0], grid[1][-1])
+    cb = plt.colorbar(pc, ax=ax, shrink=0.95, extend=extend); cb.set_label(label, fontsize=fontsize); cb.ax.tick_params(labelsize=fontsize - 2)
+    ax.set_title(title, fontsize=fontsize); ax.set_aspect("equal"); ax.set_axis_off()
+
+def change_maps(axs, s, label, cmap, delta_label, base="1990-2020", fut="2050-2080", q=100, gamma=None, shared=True, n=None,
+                change_title="Change", pct_label="% change", pct_threshold=0.05, grid=None):
+    """Before | after | change on a row of axes, with a 4th axis adding % change (only where the baseline > pct_threshold).
+    s has base and fut columns; q < 100 caps the colour scale at that percentile; shared=False gives each epoch its own
+    scale; n (per-epoch totals) is added to the titles."""
+    def limits(vals): vals = np.asarray(vals.dropna()); return (np.nanmin(vals) if gamma is not None else 0), np.nanpercentile(vals, q)
+    lims = {ep: limits(pd.concat([s[base], s[fut]]) if shared else s[ep]) for ep in (base, fut)}
+    for ax, ep in zip(axs[:2], (base, fut)):
+        block_map(ax, s[ep], cmap, ep + (f"\n(n={n[ep]:,.0f})" if n is not None else ""), label, *lims[ep], gamma=gamma, extend="max" if q < 100 else "neither", grid=grid)
+    diff = s[fut] - s[base]
+    block_map(axs[2], diff, "RdBu_r", change_title, delta_label, vmax=diff.abs().quantile(0.98), diverging=True, extend="both", grid=grid)
+    if len(axs) > 3:
+        pct = (100 * diff / s[base]).where(s[base] > pct_threshold)
+        block_map(axs[3], pct, "RdBu_r", "Relative change (%)", pct_label, vmax=np.nanpercentile(np.abs(pct.dropna()), 98), diverging=True, extend="both", grid=grid)
+
+def section_figure(sections, ncols, figsize, title_size=22, subtitle_size=11, header_height=0.22, **gridspec_kw):
+    """Figure with a heading band (title, grey subtitle) above each section's rows of axes. sections: (title, subtitle, n_rows).
+    Returns the figure and an iterator giving one row of ncols axes per call to next()."""
+    heights = [h for _, _, n_rows in sections for h in [header_height] + [1] * n_rows]
+    fig = plt.figure(figsize=figsize); gs = fig.add_gridspec(len(heights), ncols, height_ratios=heights, **{"hspace": 0.40, "wspace": 0.25, **gridspec_kw})
+    rows, r = [], 0
+    for title, subtitle, n_rows in sections:
+        h = fig.add_subplot(gs[r, :]); h.axis("off")
+        h.text(0.5, 0.72 if subtitle else 0.5, title, ha="center", va="center", fontsize=title_size, fontweight="bold")
+        if subtitle: h.text(0.5, 0.15, subtitle, ha="center", va="center", fontsize=subtitle_size, color="0.35")
+        rows += [[fig.add_subplot(gs[r + 1 + i, j]) for j in range(ncols)] for i in range(n_rows)]; r += n_rows + 1
+    return fig, iter(rows)
 
 def make_HC_change_plot(summary_HC, variable, title):
     """2x2 grid of hydraulic-conductivity classes A-D coloured by {variable}, for 1990-2020 and 2050-2080."""

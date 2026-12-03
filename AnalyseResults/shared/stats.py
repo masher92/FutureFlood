@@ -55,3 +55,26 @@ def partial_r2_for_catchment(df_catch, flood_metric='10cm_area'):
     r2_base = r2_score(y, LinearRegression().fit(X_base_s, y).predict(X_base_s))
     r2_full = r2_score(y, LinearRegression().fit(X_full_s, y).predict(X_full_s))
     return r2_base, r2_full, max(r2_full - r2_base, 0)  # clip at 0; negative = SM adds nothing
+
+
+def regional_change_summary(df, val, severe, area_km2, base="1990-2020", fut="2050-2080", region_col="geo_region"):
+    """Per region, before (start_year < 2020) and after (> 2050): event counts, events/yr, mean of val, val summed per year,
+    events/yr with val > severe, the per-year values per 1000 km2, and the change in val/yr split into count and severity."""
+    periods = {base: df[df["start_year"] < 2020], fut: df[df["start_year"] > 2050]}
+    n_members = df["ens_num"].nunique()
+    summary = pd.concat([d.groupby(region_col)[val].agg(**{f"n_events_{tag}": "size", f"mean_{tag}": "mean"}) for tag, d in periods.items()], axis=1)
+    cnt_cols = [f"n_events_{base}", f"n_events_{fut}"]; summary[cnt_cols] = summary[cnt_cols].fillna(0).astype(int)
+    summary["n_events_change"] = summary[f"n_events_{fut}"] - summary[f"n_events_{base}"]
+    summary["n_events_pct_change"] = summary["n_events_change"] / summary[f"n_events_{base}"] * 100
+    summary["mean_change"] = summary[f"mean_{fut}"] - summary[f"mean_{base}"]
+    for tag, d in periods.items():
+        exposure = d["start_year"].nunique() * n_members  # member-years
+        summary[f"events_per_yr_{tag}"] = summary[f"n_events_{tag}"] / exposure
+        summary[f"total_per_yr_{tag}"] = (d.groupby(region_col)[val].sum() / exposure).reindex(summary.index).fillna(0)
+        summary[f"severe_per_yr_{tag}"] = (d[d[val] > severe].groupby(region_col).size() / exposure).reindex(summary.index).fillna(0)
+    for name in ["events_per_yr", "total_per_yr", "severe_per_yr"]:
+        for tag in periods: summary[f"{name}_per1000km2_{tag}"] = summary[f"{name}_{tag}"] / area_km2 * 1000
+    N0, N1, S0, S1 = summary[f"events_per_yr_{base}"], summary[f"events_per_yr_{fut}"], summary[f"mean_{base}"], summary[f"mean_{fut}"]
+    summary["change_from_count"], summary["change_from_severity"] = (N1 - N0) * S0, N1 * (S1 - S0)  # these sum to the change in total_per_yr
+    for c in ["change_from_count", "change_from_severity"]: summary[f"{c}_per1000km2"] = summary[c] / area_km2 * 1000
+    return summary

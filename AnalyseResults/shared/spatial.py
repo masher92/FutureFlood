@@ -1,4 +1,5 @@
 import os, sys
+import numpy as np
 import pandas as pd
 import geopandas as gpd
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../ProcessEvents'))  # find config.py from any working directory
@@ -37,3 +38,28 @@ def add_geometries(df, catchments=None):
     df = gpd.sjoin(df, regions_df[["geo_region", "region_geometry", "geometry"]], how="left", predicate="within").drop(columns=["index_right"], errors="ignore")
     df = gpd.sjoin(df, catchments[["HA_NAME", "catchment_geometry", "geometry"]], how="left", predicate="within").drop(columns=["index_right"], errors="ignore")
     return df
+
+
+# ── Regular blocks (e.g. 25-30 km) for mapping event statistics ───────────────────────────────────────────────────
+def block_stats(df, val, thresholds=(), both_epochs=True, base="1990-2020", fut="2050-2080", block=25_000, min_events=10, yrs=30,
+                x="rainpeak_x_coord", y="rainpeak_y_coord", ens="ens_num", epoch="epoch"):
+    """Per block and epoch: events/yr ("freq", per member), mean and max of val, and events/yr above each threshold
+    ("freq_sev"; "n_sev" holds the epoch totals). Blocks need min_events in the baseline (and future, if both_epochs)."""
+    d = df[df[epoch].isin([base, fut])].dropna(subset=[val, x, y]).copy()
+    d["gx"], d["gy"] = (d[x] // block) * block + block / 2, (d[y] // block) * block + block / 2  # block centres
+    keys, cols = ["gx", "gy", epoch], [base, fut]
+    scale = yrs * d.groupby(epoch)[ens].nunique().reindex(cols)  # member-years per epoch
+    g = d.groupby(keys)[val].agg(["count", "mean", "max"]).unstack(epoch)
+    ok_base, ok_fut = g["count"][base].fillna(0) >= min_events, g["count"][fut].fillna(0) >= min_events
+    keep = (ok_base & ok_fut) if both_epochs else ok_base
+    out = {"freq": g["count"].reindex(columns=cols).fillna(0).div(scale, axis=1).loc[keep], "mean": g["mean"].reindex(columns=cols).loc[keep],
+           "max": g["max"].reindex(columns=cols).loc[keep], "freq_sev": {}, "n_sev": {}}
+    for thr in thresholds:
+        cnt = d[d[val] > thr].groupby(keys).size().unstack(epoch).reindex(index=g.index, columns=cols).fillna(0)
+        out["freq_sev"][thr], out["n_sev"][thr] = cnt.div(scale, axis=1).loc[keep], cnt.sum()  # totals are before the keep mask
+    return out
+
+def block_grid(df, block, x="rainpeak_x_coord", y="rainpeak_y_coord"):
+    """Block centres covering every event, padded by one empty block: pass as grid= to plotting.block_map / change_maps."""
+    gx, gy = (df[x].dropna() // block) * block + block / 2, (df[y].dropna() // block) * block + block / 2
+    return np.arange(gx.min() - block, gx.max() + 1.5 * block, block), np.arange(gy.min() - block, gy.max() + 1.5 * block, block)
