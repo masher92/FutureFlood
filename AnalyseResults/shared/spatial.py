@@ -4,6 +4,10 @@ import geopandas as gpd
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../ProcessEvents'))  # find config.py from any working directory
 from config import REGIONS_SHP, CATCHMENTS
 
+# Standard plotting order of the UKCP18 regions (north to south)
+REGION_ORDER = ["North Scotland", "East Scotland", "West Scotland", "North West England", "North East England", "Yorkshire and Humber",
+                "West Midlands", "East Midlands", "East of England", "Wales", "South West England", "South East England", "London"]
+
 # ── UK cities (lat/lon), for city-level summaries ─────────────────────────────────
 cities_df = pd.DataFrame([
     ('Aberdeen', 'Scotland', 57.1497, -2.0943), ('Belfast', 'Northern Ireland', 54.5973, -5.9301),
