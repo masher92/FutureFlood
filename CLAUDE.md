@@ -50,6 +50,10 @@ Stages:
    names survive only in notebooks that read the old tables, and in `Functions_AnalyseResults.partial_r2_for_catchment`. `RandomForest/` is a numbered
    workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
    to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`.
+   Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
+   `load.py` (`load_events()` plus the standard epochs, periods, bins and seasons: define these there, not per notebook),
+   `spatial.py` (`add_geometries`, `cities_df`), `plotting.py` and `stats.py`. `prep_data` / `prep_for_modelling` are
+   wrappers around `load_events`. Many notebooks still have their own setup cells and inline copies of these functions.
 
 `Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `ZeroFloodPixelInvestigations/`, `ProcessEvents/HighValuesCheck/`,
 `X.*` notebooks and `*-Copy1` notebooks are exploratory, superseded or diagnostic.

@@ -1,30 +1,16 @@
+import os, sys
 import pandas as pd
 import numpy as np
-
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))  # shared/load.py, from any working directory
+from load import load_events
 
 def prep_data(fp, remove_events_with_zero_flooding):
-    
-    ### Get event data
-    rainfall_events_all_df = pd.read_pickle(fp)
-    # Get rid of unphysical values
-    rainfall_events_all_df = rainfall_events_all_df[rainfall_events_all_df['rainpeak_peak_value']<130].copy()
-    # Add length variables
-    # rainfall_events_all_df["length"] = (rainfall_events_all_df["stop_idx"] - rainfall_events_all_df["start_idx"]).astype("float32")
-
-    if remove_events_with_zero_flooding == True:
-        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['rainpeak_10cm_area']>0.1]
-    
-    return rainfall_events_all_df
+    """Event table with unphysical intensities removed (and optionally events with no flooding): see load_events."""
+    return load_events(fp, remove_zero_flooding=remove_events_with_zero_flooding, flood_props=False)
 
 def prep_for_modelling (fp, remove_events_with_zero_flooding):
-    
-    ### Get event data
-    rainfall_events_all_df = pd.read_pickle(fp)
-    # Get rid of unphysical values
-    rainfall_events_all_df = rainfall_events_all_df[rainfall_events_all_df['rainpeak_peak_value']<130].copy()
-    # Add length variables
-    # rainfall_events_all_df["length"] = (rainfall_events_all_df["stop_idx"] - rainfall_events_all_df["start_idx"]).astype("float32")
-    # Add random variable
+    """prep_data plus modelling extras: random_variable, outflow NaN -> 0, cluster mean intensity, and meaningless columns dropped."""
+    rainfall_events_all_df = load_events(fp, remove_zero_flooding=remove_events_with_zero_flooding, flood_props=False)
     rainfall_events_all_df['random_variable'] = np.random.normal(size=len(rainfall_events_all_df))
 
     # Set NAN values to 0 (as they should represent the same thing)
@@ -66,12 +52,8 @@ def prep_for_modelling (fp, remove_events_with_zero_flooding):
                     }
 
     rainfall_events_all_df = rainfall_events_all_df.drop(columns=to_be_removed, errors='ignore').copy()
-    
-    if remove_events_with_zero_flooding == True:
-        rainfall_events_all_df=rainfall_events_all_df[rainfall_events_all_df['rainpeak_10cm_area']>0.1]
-    
     return rainfall_events_all_df
-    
+
 def create_subset (df, sample_size, random_seed):
     
     ### Get smaller subset for fitting the model quicker (for testing)

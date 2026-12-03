@@ -1,0 +1,57 @@
+import numpy as np
+import pandas as pd
+from scipy.stats import linregress
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import r2_score
+
+def regional_period_summary(df, variables, region_col="geo_region", year_col="start_year",
+                            start_period=(1990, 2020), nearfuture_period=(2020, 2050), future_period=(2050, 2080)):
+    """Regional means, event counts and events/year for baseline, near-future and future periods, plus the absolute
+    and % change from baseline to each future period. One row per region."""
+    periods = {"baseline": (start_period, "1990_2020"), "nearfuture": (nearfuture_period, "2020_2050"), "future": (future_period, "2050_2080")}
+    result = None
+    for label, (period, suffix) in periods.items():
+        subset = df[df[year_col].between(*period)]
+        means = subset.groupby(region_col, observed=True)[variables].mean().add_suffix(f"_{suffix}")
+        counts = subset.groupby(region_col, observed=True).size().rename(f"n_events_{suffix}")
+        counts_mean = (subset.groupby(region_col, observed=True).size() / (period[1] - period[0] + 1)).rename(f"mean_events_per_year_{suffix}")
+        combined = means.join(counts, how="outer").join(counts_mean, how="outer")
+        result = combined if result is None else result.join(combined, how="outer")
+    base = periods["baseline"][1]
+    for future_label in ["nearfuture", "future"]:
+        suffix = periods[future_label][1]
+        for var in variables + ["n_events", "mean_events_per_year"]:
+            result[f"{var}_change_{suffix}"] = result[f"{var}_{suffix}"] - result[f"{var}_{base}"]
+            result[f"{var}_pct_change_{suffix}"] = result[f"{var}_change_{suffix}"] / result[f"{var}_{base}"] * 100
+    return result.reset_index()
+
+def fit_trend(years, values):
+    """Linear trend: slope, baseline (mean of the first 20 years of data), % change over the period, p-value."""
+    mask = ~np.isnan(values); years, values = years[mask], values[mask]
+    if len(years) < 5: return pd.Series({"slope": np.nan, "pct_change": np.nan, "baseline": np.nan, "p_value": np.nan})
+    slope, intercept, r_value, p_value, std_err = linregress(years, values)
+    baseline = values[years <= years.min() + 20].mean()
+    pct_change = (slope * (years.max() - years.min()) / baseline) * 100 if baseline != 0 else np.nan
+    return pd.Series({"slope": slope, "baseline": baseline, "pct_change": pct_change, "p_value": p_value})
+
+def regional_trends(df, region_col, value_col, agg_func, label):
+    """Annual regional series (event count, or mean of value_col), then fit_trend per region."""
+    annual = df.groupby([region_col, "start_year"], observed=True).size() if agg_func == "count" else df.groupby([region_col, "start_year"], observed=True)[value_col].mean()
+    annual = annual.rename(label).reset_index()
+    results = annual.groupby(region_col, observed=True).apply(lambda g: fit_trend(g["start_year"].values, g[label].values), include_groups=False).reset_index()
+    results["variable"] = label
+    return results
+
+def partial_r2_for_catchment(df_catch, flood_metric='10cm_area'):
+    """Incremental R² of soil moisture beyond rainfall. Uses the OLD table's column names (max_precip,
+    mean_sm_2_before_event, 10cm_area): only for notebooks that read the old tables."""
+    sm_cols, base_features = ['mean_sm_2_before_event'], ['max_precip']
+    df = df_catch[base_features + sm_cols + [flood_metric]].dropna()
+    if len(df) < 20: return np.nan  # too few events
+    X_base_s = StandardScaler().fit_transform(df[base_features].values)
+    X_full_s = StandardScaler().fit_transform(df[base_features + sm_cols].values)
+    y = df[flood_metric].values
+    r2_base = r2_score(y, LinearRegression().fit(X_base_s, y).predict(X_base_s))
+    r2_full = r2_score(y, LinearRegression().fit(X_full_s, y).predict(X_full_s))
+    return r2_base, r2_full, max(r2_full - r2_base, 0)  # clip at 0; negative = SM adds nothing

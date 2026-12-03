@@ -1,0 +1,47 @@
+import os, sys
+import numpy as np
+import pandas as pd
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../ProcessEvents'))  # find config.py from any working directory
+from config import FINAL_TABLE
+from spatial import add_geometries
+
+# ── Shared definitions: change here, not in notebooks ─────────────────────────────
+MAX_PLAUSIBLE_INTENSITY = 130    # mm/hr; events with a higher peak are treated as unphysical and dropped
+MIN_FLOODED_AREA = 0.1           # 10 cm flooded area below which an event counts as "no flooding"
+EPOCHS = {"1990-2020": (1990, 2020), "2050-2080": (2050, 2080)}
+PERIODS = {"1990–2020": (1990, 2020), "2020–2050": (2020, 2050), "2050–2080": (2050, 2080)}  # boundary years go to the earlier period
+SEASON_MAP = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA', 9: 'SON', 10: 'SON', 11: 'SON'}
+
+def _labels(edges): return [f"{a}–{b}" for a, b in zip(edges[:-1], edges[1:])] if edges[-1] != np.inf else _labels(edges[:-1]) + [f"{edges[-2]}+"]
+INT_BINS = [30, 35, 40, 45, 50, 60, 70, np.inf]
+LOADING_BINS = [0, 20, 40, 60, 80, 100]
+PEAK_SHARE_BINS = [0, 0.20, 0.40, 0.60, 0.80, 1]
+HC_BINS = [0, 0.5, 1, 1.5, 2, 3, 5, 8]
+ACC_BINS = [30, 50, 70, 100, 140, 180, 220, np.inf]
+BINS = {"intensity_bin": ("rainpeak_peak_value", INT_BINS), "loading_bin": ("d50", LOADING_BINS), "peak_share_bin": ("peak_share", PEAK_SHARE_BINS),
+        "hc_bin": ("hc_at_peak", HC_BINS), "accumulation_bin": ("total_acc", ACC_BINS)}
+
+def add_bins(df):
+    """Add the standard bins (intensity, loading, peak share, hydraulic conductivity, accumulation) and peak_class."""
+    for name, (col, edges) in BINS.items(): df[name] = pd.cut(df[col], bins=edges, labels=_labels(edges), include_lowest=True)
+    df["peak_class"] = pd.cut(df["peak_share"], [0, 0.5, 0.8, 1.0], labels=["spread", "mixed", "peak-dominated"], include_lowest=True)
+    return df
+
+def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, epochs=False, periods=False, bins=False, seasons=False, regions=False):
+    """Read the event table with the standard filters and derived columns.
+    epochs=True keeps only the EPOCHS years and adds 'epoch'; periods=True adds 'period' (PERIODS, rows kept);
+    bins/seasons/regions add the standard bins, 'season', and region/catchment from a spatial join."""
+    df = pd.read_pickle(fp)
+    df = df[df['rainpeak_peak_value'] < MAX_PLAUSIBLE_INTENSITY].copy()
+    if remove_zero_flooding: df = df[df['rainpeak_10cm_area'] > MIN_FLOODED_AREA]
+    if flood_props:
+        df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
+        df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
+    if epochs:
+        df = df[np.logical_or.reduce([df.start_year.between(*yrs) for yrs in EPOCHS.values()])].copy()
+        df["epoch"] = np.select([df.start_year.between(*yrs) for yrs in EPOCHS.values()], list(EPOCHS), default=None)
+    if periods: df["period"] = np.select([df.start_year.between(*yrs) for yrs in PERIODS.values()], list(PERIODS), default=None)
+    if bins: df = add_bins(df)
+    if seasons: df['season'] = df['start_month'].map(SEASON_MAP)
+    if regions: df = add_geometries(df)
+    return df
