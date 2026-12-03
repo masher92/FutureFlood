@@ -49,7 +49,7 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
 
     # Get catchment data
     catchment_name = CATCHMENT_LOOKUP_DICT[TARGET_HA]
-    combined_fp_new = os.path.join(OUT_DIR, f"Catchment_{TARGET_HA}", f"{catchment_name}_new_Nov.pkl")
+    combined_fp_new = os.path.join(OUT_DIR, f"Catchment_{TARGET_HA}", f"{catchment_name}.pkl")
     events_this_catchment = pd.read_pickle(combined_fp_new)
 
     ##############################################

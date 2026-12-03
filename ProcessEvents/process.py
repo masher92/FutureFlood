@@ -42,7 +42,7 @@ for catchment_num in catchments_with_flood_output[60:]: # catchments_with_flood_
 
     # If output already exists, then skip this catchment
     catchment_name  = CATCHMENT_LOOKUP_DICT[str(catchment_num)]  
-    catchment_fp = os.path.join(OUT_DIR, f"Catchment_{catchment_num}", f"{catchment_name}_new_Nov.pkl")
+    catchment_fp = os.path.join(OUT_DIR, f"Catchment_{catchment_num}", f"{catchment_name}.pkl")
     print(catchment_fp)
     if os.path.exists(catchment_fp):
         print("Already exists")
@@ -64,7 +64,7 @@ for catchment_num in catchments_with_flood_output[60:]: # catchments_with_flood_
     
     for ens_num in tqdm(ENSEMBLE_MEMBERS):
         print(f"Running for EM {ens_num}")
-        member_fp = os.path.join(OUT_DIR,f"Catchment_{catchment_num}",f"{catchment_name}_EM{ens_num}_new_Nov.pkl")
+        member_fp = os.path.join(OUT_DIR,f"Catchment_{catchment_num}",f"{catchment_name}_EM{ens_num}.pkl")
         
         # If output already exists, then skip this ensemble member
         if os.path.exists(member_fp):
@@ -204,6 +204,6 @@ for catchment_num in catchments_with_flood_output[60:]: # catchments_with_flood_
 
     # Delete individual ensemble member results
     for ens_num in ENSEMBLE_MEMBERS:
-        member_fp = os.path.join(OUT_DIR,f"Catchment_{catchment_num}",f"{catchment_name}_EM{ens_num}_new_Nov.pkl")
+        member_fp = os.path.join(OUT_DIR,f"Catchment_{catchment_num}",f"{catchment_name}_EM{ens_num}.pkl")
         if os.path.exists(member_fp):
             os.remove(member_fp)
