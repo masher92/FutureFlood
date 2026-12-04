@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from scipy.stats import linregress
+from scipy.stats import linregress, spearmanr
 from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import r2_score
@@ -106,3 +106,27 @@ def cv_r2(df, cols, target, groups=None, n_splits=5, seed=0):
     from sklearn.model_selection import KFold, GroupKFold, cross_val_predict
     cv = KFold(n_splits, shuffle=True, random_state=seed) if groups is None else GroupKFold(n_splits)
     return r2_score(df[target], cross_val_predict(LinearRegression(), df[cols], df[target], cv=cv, groups=groups))
+
+
+# ----------------------------------------------------------------
+# Strength of the rainfall-flood relationship in each place
+# ----------------------------------------------------------------
+
+def r2_ols(X, y):
+    """In-sample R² of a linear least-squares fit of y on the columns of X (with an intercept)."""
+    A = np.column_stack([np.ones(len(y)), X])
+    res = y - A @ np.linalg.lstsq(A, y, rcond=None)[0]
+    return 1 - (res @ res) / ((y - y.mean()) @ (y - y.mean()))
+
+def coupling(df, keys, x, y, extra=(), min_n=20):
+    """For each group of `keys`: number of events, share that flood (y > 0), Spearman rho of x and y, R² of y ~ x, and the R² when each
+    `extra` column is added (columns r2_plus_<name>). Groups with fewer than min_n events are left out."""
+    rows = []
+    for k, d in df.dropna(subset=[x, y, *extra]).groupby(keys):
+        if len(d) < min_n or d[x].nunique() < 3: continue
+        xv, yv = d[x].to_numpy(float), d[y].to_numpy(float)
+        row = dict(zip(keys, k if isinstance(k, tuple) else (k,)))
+        row.update(n=len(d), p_flood=(yv > 0).mean(), spearman=spearmanr(xv, yv)[0], r2=r2_ols(xv[:, None], yv))
+        for e in extra: row[f"r2_plus_{e}"] = r2_ols(np.column_stack([xv, d[e].to_numpy(float)]), yv)
+        rows.append(row)
+    return pd.DataFrame(rows).set_index(keys)

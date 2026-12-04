@@ -83,3 +83,20 @@ def block_grid(df, block, x="rainpeak_x_coord", y="rainpeak_y_coord"):
     """Block centres covering every event, padded by one empty block: pass as grid= to plotting.block_map / change_maps."""
     gx, gy = (df[x].dropna() // block) * block + block / 2, (df[y].dropna() // block) * block + block / 2
     return np.arange(gx.min() - block, gx.max() + 1.5 * block, block), np.arange(gy.min() - block, gy.max() + 1.5 * block, block)
+
+
+# ----------------------------------------------------------------
+# Spatial units for per-place statistics
+# ----------------------------------------------------------------
+
+UNIT_KEYS = {"block": ["gx", "gy"], "cell": ["gx", "gy"], "region": ["geo_region"], "catchment": ["catchment_num"], "cluster": ["cluster_7"]}
+
+def add_unit(df, scale, block=25_000, x="rainpeak_x_coord", y="rainpeak_y_coord"):
+    """Add the unit of each event for `scale` and return (df, keys). "block": block x block m squares and "cell": the 5 km cell,
+    both as square centres gx, gy (draw with plotting.area_map and block_grid); "region", "catchment", "cluster": their own columns."""
+    if scale not in UNIT_KEYS: raise ValueError(f"scale must be one of {list(UNIT_KEYS)}")
+    df = df.copy()
+    if scale in ("block", "cell"):
+        size = 5_000 if scale == "cell" else block
+        df["gx"], df["gy"] = (df[x] // size) * size + size / 2, (df[y] // size) * size + size / 2
+    return df, UNIT_KEYS[scale]
