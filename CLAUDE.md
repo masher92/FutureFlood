@@ -46,7 +46,7 @@ Stages:
    soil moisture and temporal loading change), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
    bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
    `StormTimingEffect`: the timing question without the model, for all events or for each group of `BY` (e.g. cluster); `RainfallFloodCoupling`: rainfall–flood correlation per place,
-   at the `SCALE` set, and its change between the epochs; critical duration, rainfall type), `3_FutureRisk/` (spatial, cluster and regional
+   at the `SCALE` set, its change between the epochs, and the critical rainfall duration), `3_FutureRisk/` (spatial, cluster and regional
    change in flood risk), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
    `FINAL_TABLE` from config (except `Checking` and `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables
    on purpose). Old column names `d50_n` etc. and
