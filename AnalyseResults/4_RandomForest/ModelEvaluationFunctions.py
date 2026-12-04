@@ -295,3 +295,28 @@ def name_groups(multi, corr, anchors=GROUP_ANCHORS):
             name = f"{rep} (+{len(members)-1})"; print(f"[info] {gid} unlabelled -> auto name '{name}': {members}")
         named[name] = members
     return named
+
+
+# Presentation labels and colours of the SHAP bar chart (slides 19-20)
+PREDICTOR_LABELS = {"rainpeak_peak_value": "Peak rainfall intensity", "rainfall_before_peak_pct": "% of rainfall before peak",
+                    "rainpeak_sm_day_before_onset": "Soil moisture day before event", "random_variable": "Random variable"}
+CLASS_COLOURS = {"indianred": ["Soil water-storing capacity", "Cell slope", "Cell elevation"], "seagreen": ["Total event rainfall", "Peak rainfall intensity"],
+                 "orange": ["% of rainfall before peak", "Rainfall temporal loading"]}
+
+def label_predictors(df): return df.assign(predictor=df["predictor"].replace(PREDICTOR_LABELS))
+
+def plot_importance_scores_shap(pi_df, shap_df, predictor_corr_df):
+    """Mean |SHAP| bars coloured as landscape / rainfall magnitude / other rainfall (CLASS_COLOURS), other predictors by correlation sign."""
+    fig, ax = plt.subplots(figsize=(9, max(6, len(shap_df) * 0.38)))
+    plot_shap = shap_df.sort_values("SHAP_mean_abs").copy()
+    colour = lambda p: next((c for c, ps in CLASS_COLOURS.items() if p in ps), None) or corr_colour(p, predictor_corr_df)
+    bars = ax.barh(plot_shap["predictor"], plot_shap["SHAP_mean_abs"], color=[colour(p) for p in plot_shap["predictor"]], height=0.7)
+    max_val = plot_shap["SHAP_mean_abs"].max()
+    for bar in bars: ax.text(bar.get_width() + max_val * 0.015, bar.get_y() + bar.get_height() / 2, f"{bar.get_width():.2f}", va="center", ha="left", fontsize=10)
+    ax.set_xlabel("Mean absolute SHAP value", fontsize=12); ax.tick_params(axis="y", labelsize=15, length=0); ax.tick_params(axis="x", labelsize=10)
+    for spine in ax.spines.values(): spine.set_visible(False)
+    ax.grid(False); ax.set_xlim(0, max_val * 1.15)
+    handles = [Patch(color="indianred", label="Landscape"), Patch(color="grey", label="Other"), Patch(color="seagreen", label="Rainfall magnitude"),
+               Patch(color="orange", label="Other rainfall characteristics")]
+    fig.legend(handles=handles, loc="lower center", ncol=2, bbox_to_anchor=(0.55, -0.07), fontsize=15, frameon=False)
+    fig.tight_layout(rect=[0, 0.07, 1, 1]); plt.show()

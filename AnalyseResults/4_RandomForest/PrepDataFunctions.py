@@ -2,7 +2,7 @@ import os, sys
 import pandas as pd
 import numpy as np
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))  # shared/load.py, from any working directory
-from load import load_events
+from load import load_events, EPOCHS
 
 def prep_data(fp, remove_events_with_zero_flooding):
     """Event table with unphysical intensities removed (and optionally events with no flooding): see load_events."""
@@ -78,7 +78,7 @@ PREDICTOR_SETS = {
              'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'peak_cell_urban_prop',
              'cluster_n_cells_t50', 'cluster_n_cells_t80', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
              'random_variable'],
-    # notebook 1's list: the 'all variables' model of the presentation (slides 16-18)
+    # notebook 1's list (1. CompareModelsAndPredictorSets): the 'all variables' model of the presentation (slides 16-18)
     "core": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset', 'peak_position_ratio', 'd50',
              'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
              'random_variable']}
@@ -89,17 +89,17 @@ SUBSETS = {"all": lambda d: d,
            "unimodal": lambda d: d[d['modality'] == 'unimodal'],          # single-peaked storms only
            "flooded": lambda d: d[d['rainpeak_10cm_area'] > 0.05]}        # drop events with (near) zero flooding
 
-def load_evaluation_data(fp, subset="all"):
-    """Events up to 2020 for model evaluation: modelling table, derived predictors and target, then the SUBSETS filter."""
+def load_evaluation_data(fp, subset="all", epoch="1990-2020"):
+    """Events of one epoch (EPOCHS in shared/load.py; models train on "1990-2020") with derived predictors and target, then the SUBSETS filter."""
     df = prep_for_modelling(fp, remove_events_with_zero_flooding=False)
     df = df[df['rainpeak_sm_day_before_onset'].notna()].copy()
     df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
     df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
     df['peak_share'] = df['peak_share'] * 100
     for side in ['before', 'after']: df[f'rainfall_{side}_peak_pct'] = df[f'rainfall_{side}_peak'] / df['rainpeak_total_precip'] * 100
-    df = create_temporal_subset(df, "before", 2020)
+    df = df[df["hydro_year"].between(*EPOCHS[epoch])]
     df = SUBSETS[subset](df[df['length_of_active_rain'] > 1]).reset_index(drop=True)
-    print(f"{subset}: {len(df)} events")
+    print(f"{subset}, {epoch}: {len(df)} events")
     return df
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import KFold, GroupKFold, GroupShuffleSplit, ShuffleSplit
 from config import DATA_DIR
 MODEL_DIR = DATA_DIR + "Models/"
-TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"   # written by '3. ModelSelection+HyperParameterTuning'
+TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"   # written by '3. TuneModel'
 FAST_RF_PARAMS = {"n_estimators": 100, "max_depth": 8}  # quick settings for exploring; MODEL_SETTINGS = "fast"
 
 def rf_params(setting="tuned", fp=TUNED_PARAMS_FP):
@@ -120,7 +120,7 @@ def rf_params(setting="tuned", fp=TUNED_PARAMS_FP):
     elif setting == "tuned" and os.path.exists(fp):
         with open(fp) as f: saved = json.load(f)
         params = saved["params"]; print(f"Tuned RF parameters ({saved['predictors']} predictors, {saved['subset']} events, saved {saved['date']}): {params}")
-    elif setting == "tuned": params = FAST_RF_PARAMS; print(f"No tuned parameters in {fp}: run '3. ModelSelection+HyperParameterTuning'. Using FAST_RF_PARAMS.")
+    elif setting == "tuned": params = FAST_RF_PARAMS; print(f"No tuned parameters in {fp}: run '3. TuneModel'. Using FAST_RF_PARAMS.")
     else: raise ValueError("setting must be 'tuned', 'fast' or a dict of parameters")
     return {"random_state": 42, "n_jobs": -1, **params}
 

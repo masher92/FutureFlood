@@ -52,8 +52,9 @@ Stages:
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
    names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
-   workflow: 1 baseline (LR vs RF) → 2 feature selection → 3 model selection and tuning → 4 fit and save the final model
-   (`Data/Models/`) → 5/5b evaluation (SHAP, permutation importance, by cluster). Helpers are in `PrepDataFunctions.py`
+   workflow: 1 compare models and predictor sets → 2 select predictors (by cross-validated R², not SHAP) → 3 tune → 4/4b evaluate and
+   explain (score, SHAP, permutation importance, by cluster; report the cross-validated section 5 of notebook 4) → 5 final model: train on
+   1991–2020, save in `Data/Models/`, predict 2051–2080. `load_evaluation_data(fp, subset, epoch)` loads either epoch. Helpers are in `PrepDataFunctions.py`
    and `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
    `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
    settings at the top: `SUBSET` and `PREDICTORS` (options in `SUBSETS` and `PREDICTOR_SETS`: add a new subset or
@@ -111,3 +112,16 @@ Stages:
   - avoid blank lines inside functions and multi-line docstrings for simple helpers;
   - prefer a one-line comprehension over a short loop that just builds a list.
   Readability still comes first: don't cram long logic onto one line just to save lines.
+- Comments are the exception to compactness: write them for readability, spaced out and formatted.
+  - Put a comment on its own line(s) above the code it explains, not at the end of a code line (short end-of-line notes on
+    settings, such as units or allowed options, are fine).
+  - Leave a blank line before each comment block, so that the code divides into readable steps.
+  - Write full sentences. Explain why, and what the step does, not only what one line does.
+  - Mark sections with banner comments, e.g.
+    ```python
+    # ----------------------------------------------------------------
+    # Fit the final model on all baseline events
+    # ----------------------------------------------------------------
+    ```
+  - Docstrings of non-trivial functions can use several lines: what the function does, its arguments and what it returns.
+  - In notebooks, use markdown cells (headings, bullet lists) for longer explanations.
