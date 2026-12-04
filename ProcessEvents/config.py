@@ -15,7 +15,7 @@ SOIL_STATIC_DIR = DATA_DIR + "SoilStaticVariables/"
 SOIL_INFO_DIR   = DATA_DIR + "SoilInfo/"
 CATCHMENT_SHP   = DATA_DIR + "CatchmentShapefiles/hyd_areas_GB_with_subcatchments.shp"
 RAWLS_LOOKUP_FP = DATA_DIR + "Rawls_soil_lookup.csv"
-ITL2_SHP        = MOLLY_DIR_FF + "Scripts/AnalyseResults/ITL2_JAN_2021_UK_BGC/ITL2_JAN_2021_UK_BGC_V2.shp"  # ITL2 regions (kept in the repo)
+ITL2_SHP        = DATA_DIR + "ITL2_JAN_2021_UK_BGC/ITL2_JAN_2021_UK_BGC_V2.shp"  # ITL2 regions
 
 # ── External inputs (other people's folders: read-only) ─────────────────────────
 LA_FF            = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/"
