@@ -48,8 +48,7 @@ Stages:
    `StormTimingEffect`: the timing question without the model, for all events or for each group of `BY` (e.g. cluster); `RainfallFloodCoupling`: rainfall–flood correlation per place,
    at the `SCALE` set, its change between the epochs, and the critical rainfall duration), `3_FutureRisk/` (`FutureFloodRiskSpatialVariation`: change maps;
    `FutureRiskByGroup`: frequency, intensity, exceedance and flood burden per cluster, region, city or ITL2 region, set by `BY`), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
-   `FINAL_TABLE` from config (except `AnalyseAntedentConditionsDifferentSoilTypes`, which uses an older table
-   on purpose). Old column names `d50_n` etc. and
+   `FINAL_TABLE` from config. Old column names `d50_n` etc. and
    `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old

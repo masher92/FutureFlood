@@ -10,8 +10,6 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 |---|---|---|
 | `DriverTrends` | How do rainfall, temporal loading, soil and flooding variables change from 1991 to 2080: over GB, per group, and on maps? | `VARIABLES`, `BY`, `MIN_LENGTH` / `MAX_LENGTH`, `MAP_SCALE`, `MAP_VARS` |
 | `ChangesInSeasonality` | In which months do the events occur, and does this change? | — |
-| `AnalyseAntedentConditionsDifferentSoilTypes` | How wet is the soil before events, for each hydraulic-conductivity class? (Reads the pre-v4 table on purpose.) | — |
-| `PlotHCSpatially` | Map of the hydraulic-conductivity classes | — |
 
 ## 2_FloodResponse: how does flooding respond to the rainfall?
 
@@ -61,3 +59,5 @@ Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (
 | `plotting.py` | Maps (`area_map`, `change_maps`, `class_map`), flood curves, exceedance curves, `CLUSTER_COLOURS` |
 
 Superseded notebooks are in `Old/AnalyseResults/`, in the same folder structure.
+The map of the hydraulic-conductivity classes is in `ProcessSoilData/PlotHCSpatially`. Soil moisture before events, by conductivity
+class: `DriverTrends` with `BY = "hc"`.
