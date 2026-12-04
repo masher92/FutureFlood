@@ -165,13 +165,17 @@ def plot_depth_by_intensity_for_timeslices(df, region_order=None):
     for j in range(len(region_order), 5 * 3): axes[j].axis("off")
     fig.suptitle("Changes to Mean per-event flooded area across intensity bins in the future climate"); fig.tight_layout()
 
+# Colour-blind friendly palette of the 7 landscape clusters (Okabe-Ito), as in ProcessEvents/6.ClusterAnalysis: keep the two the same
+CLUSTER_COLOURS = {0: "#0072B2", 1: "#E69F00", 2: "#009E73", 3: "#CC79A7", 4: "#D55E00", 5: "#56B4E9", 6: "#7A7A7A"}
+
 def plot_flood_curves(t, lines, order=None, panel_order=None, panels=None, x="intensity_bin", ylabel="Mean flooding", errors=True,
-                      national=None, ncols=3, title=None, legend=None):
+                      national=None, ncols=3, title=None, legend=None, colours=None, panel_format="{}"):
     """Draw a flood_curves table: one line per `lines` group against the x bins, one panel per `panels` group.
     national: a flood_curves table without panels, drawn as a wide panel on top (as the old national-and-regional figure).
-    legend: the legend title (default: the lines column)."""
+    legend: the legend title (default: the lines column). colours: a dict group -> colour (default: viridis), e.g. CLUSTER_COLOURS.
+    panel_format: format of the panel titles, e.g. "Cluster {:.0f}"."""
     order = order or list(t.index.get_level_values(lines).unique())
-    colours = dict(zip(order, plt.cm.viridis(np.linspace(0, 0.9, len(order)))))
+    colours = colours or dict(zip(order, plt.cm.viridis(np.linspace(0, 0.9, len(order)))))
     groups = [None] if panels is None else (panel_order or list(t.index.get_level_values(panels).unique()))
 
     def draw(ax, sub, name):
@@ -195,11 +199,13 @@ def plot_flood_curves(t, lines, order=None, panel_order=None, panels=None, x="in
     for k, g in enumerate(groups):
         r, c = divmod(k, ncols)
         axes.append(fig.add_subplot(gs[r + top, c], sharey=axes[-1] if (axes and not top) else None))
-        draw(axes[-1], t if g is None else t.xs(g, level=panels), title if g is None else g)
+        draw(axes[-1], t if g is None else t.xs(g, level=panels), title if g is None else panel_format.format(g))
     for ax in axes: ax.set_xlabel("Peak rainfall intensity (mm/hr)" if x == "intensity_bin" else x)
     axes[0 if top else 0].set_ylabel(ylabel)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, title=legend or lines, loc="upper center", bbox_to_anchor=(0.5, 1 - 0.45 / height), ncol=min(len(order), 7), frameon=False)
+    # One panel: legend to the right of the plot. Several panels: one legend across the top
+    if panels or top: fig.legend(handles, labels, title=legend or lines, loc="upper center", bbox_to_anchor=(0.5, 1 - 0.45 / height), ncol=min(len(order), 7), frameon=False)
+    else: axes[0].legend(handles, labels, title=legend or lines, loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False)
     if title and (panels or top): fig.suptitle(title, y=1 - 0.1 / height)
     return fig
 
