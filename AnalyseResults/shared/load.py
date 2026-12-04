@@ -8,8 +8,10 @@ from spatial import add_geometries
 # ── Shared definitions: change here, not in notebooks ─────────────────────────────
 MAX_PLAUSIBLE_INTENSITY = 130    # mm/hr; events with a higher peak are treated as unphysical and dropped
 MIN_FLOODED_AREA = 0.1           # 10 cm flooded area below which an event counts as "no flooding"
-EPOCHS = {"1990-2020": (1990, 2020), "2050-2080": (2050, 2080)}
-PERIODS = {"1990–2020": (1990, 2020), "2020–2050": (2020, 2050), "2050–2080": (2050, 2080)}  # boundary years go to the earlier period
+# Epochs and periods are hydrological years (1 Dec - 30 Nov, named by the year they end), 30 years each; the data covers 1991-2080.
+# The labels keep their old names: "1990-2020" is Dec 1990 - Nov 2020.
+EPOCHS = {"1990-2020": (1991, 2020), "2050-2080": (2051, 2080)}
+PERIODS = {"1990–2020": (1991, 2020), "2020–2050": (2021, 2050), "2050–2080": (2051, 2080)}
 SEASON_MAP = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA', 9: 'SON', 10: 'SON', 11: 'SON'}
 
 def bin_labels(edges): return [f"{a}–{b}" for a, b in zip(edges[:-1], edges[1:])] if edges[-1] != np.inf else bin_labels(edges[:-1]) + [f"{edges[-2]}+"]
@@ -30,7 +32,7 @@ def add_bins(df):
 
 def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, epochs=False, periods=False, bins=False, seasons=False, regions=False):
     """Read the event table with the standard filters and derived columns.
-    epochs=True keeps only the EPOCHS years and adds 'epoch'; periods=True adds 'period' (PERIODS, rows kept);
+    epochs=True keeps only the EPOCHS hydrological years and adds 'epoch'; periods=True adds 'period' (PERIODS, rows kept);
     bins/seasons/regions add the standard bins, 'season', and region/catchment from a spatial join."""
     df = pd.read_pickle(fp)
     df = df[df['rainpeak_peak_value'] < MAX_PLAUSIBLE_INTENSITY].copy()
@@ -39,9 +41,9 @@ def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, ep
         df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
         df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
     if epochs:
-        df = df[np.logical_or.reduce([df.start_year.between(*yrs) for yrs in EPOCHS.values()])].copy()
-        df["epoch"] = np.select([df.start_year.between(*yrs) for yrs in EPOCHS.values()], list(EPOCHS), default=None)
-    if periods: df["period"] = np.select([df.start_year.between(*yrs) for yrs in PERIODS.values()], list(PERIODS), default=None)
+        df = df[np.logical_or.reduce([df.hydro_year.between(*yrs) for yrs in EPOCHS.values()])].copy()
+        df["epoch"] = np.select([df.hydro_year.between(*yrs) for yrs in EPOCHS.values()], list(EPOCHS), default=None)
+    if periods: df["period"] = np.select([df.hydro_year.between(*yrs) for yrs in PERIODS.values()], list(PERIODS), default=None)
     if bins: df = add_bins(df)
     if seasons: df['season'] = df['start_month'].map(SEASON_MAP)
     if regions: df = add_geometries(df)
