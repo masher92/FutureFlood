@@ -11,18 +11,6 @@ from scipy.cluster.hierarchy import linkage, fcluster
 from scipy.spatial.distance import squareform
 from matplotlib.patches import Patch
 
-def loco_test(X_full, y, drop_var, cv):
-    X_reduced = X_full.drop(columns=[drop_var])
-    rf_test = RandomForestRegressor(n_estimators=100, random_state=42)
-    r2 = cross_val_score(rf_test, X_reduced, y, cv=cv, scoring='r2').mean()
-    return r2
-
-def loco_test_vars(X_full, y, drop_vars, cv):
-    X_reduced = X_full.drop(columns=drop_vars)
-    rf_test = RandomForestRegressor(n_estimators=100, random_state=42)
-    r2 = cross_val_score(rf_test, X_reduced, y, cv=cv, scoring='r2').mean()
-    return r2
-
 ShapGroupResult = namedtuple("ShapGroupResult", ["summary", "shap_df", "group_shap_df", "X_shap"])
 def SHAP_values_with_groups(rf, X_test, individual_variables, variable_groups, SEED, subset_size=None):
     if subset_size is not None:
@@ -181,12 +169,10 @@ def plot_importance_scores(pi_df, shap_df, predictor_corr_df):
     fig.tight_layout(rect=[0, 0.04, 1, 1])
     plt.show()
     
-def groups_hierarchical(corr, thresh, method="average"):
-    """
-    Cluster variables so that, with the default 'average' linkage, groups
-    are merged while mean pairwise |rho| stays >= thresh.
-    """
-    absc = corr.abs().clip(upper=1.0)
+def groups_hierarchical(corr, thresh, method="average", min_size=1):
+    """Cluster variables on distance 1 - |rho|. With 'average' linkage, groups merge while the mean pairwise |rho| stays >= thresh;
+    'single' lets chains form (A~B, B~C => A, B, C); 'complete' needs every pair >= thresh. min_size=2 drops single variables."""
+    absc = corr.abs().fillna(0).clip(upper=1.0)
     dist = 1 - absc.values
     np.fill_diagonal(dist, 0)
     dist = (dist + dist.T) / 2          # enforce symmetry for squareform
@@ -197,9 +183,9 @@ def groups_hierarchical(corr, thresh, method="average"):
     groups = {}
     for var, lab in zip(corr.columns, labels):
         groups.setdefault(f"G{lab}", []).append(var)
-    return groups
+    return {k: v for k, v in groups.items() if len(v) >= min_size}
 
-def groups_connected(corr, thresh):
+def groups_connected(corr, thresh, min_size=1):
     """
     Connected components of the graph where an edge means |rho| >= thresh.
     Looser than hierarchical: A-B and B-C linked puts A, B, C together
@@ -213,7 +199,7 @@ def groups_connected(corr, thresh):
         for b in corr.columns[i + 1:]:
             if absc.loc[a, b] >= thresh:
                 G.add_edge(a, b)
-    return {f"G{i+1}": sorted(c) for i, c in enumerate(nx.connected_components(G))}
+    return {f"G{i+1}": sorted(c) for i, c in enumerate(nx.connected_components(G)) if len(c) >= min_size}
 
 def group_colour_values(X, cols):
     """One 'group value' per row: mean of z-scored members, sign-aligned to the first member."""

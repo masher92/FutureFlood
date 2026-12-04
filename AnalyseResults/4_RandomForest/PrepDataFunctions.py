@@ -62,16 +62,10 @@ def create_subset (df, sample_size, random_seed):
     
     return df  
 
-def create_temporal_subset (df, filter_before_or_after, filter_year):
-    
-    ### Get smaller subset for fitting the model quicker (for testing)
-    if filter_before_or_after == 'before':
-        df= df[df['start_year']<= filter_year]
-    else:
-        df= df[df['start_year']>= filter_year]
-    df.reset_index(inplace=True, drop=True)
-    
-    return df     
+def create_temporal_subset(df, filter_before_or_after, filter_year):
+    """Events of hydrological years up to and including filter_year ("before") or from filter_year ("after"), as the epochs in shared/load.py."""
+    df = df[df['hydro_year'] <= filter_year] if filter_before_or_after == 'before' else df[df['hydro_year'] >= filter_year]
+    return df.reset_index(drop=True)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Predictor sets and event subsets shared by all modelling notebooks (PREDICTORS and SUBSET settings)

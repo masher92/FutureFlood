@@ -53,8 +53,8 @@ Stages:
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
    names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
    workflow: 1 baseline (LR vs RF) → 2 feature selection → 3 model selection and tuning → 4 fit and save the final model
-   (`Data/Models/`) → 5/5b evaluation (SHAP, permutation importance, by cluster). Helpers are in `PrepDataFunctions.py`,
-   `ModellingFunctions.py`, `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
+   (`Data/Models/`) → 5/5b evaluation (SHAP, permutation importance, by cluster). Helpers are in `PrepDataFunctions.py`
+   and `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
    `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
    settings at the top: `SUBSET` and `PREDICTORS` (options in `SUBSETS` and `PREDICTOR_SETS`: add a new subset or
    predictor set there rather than copying a notebook), `MODEL_SETTINGS` and `CV`. Make models with
