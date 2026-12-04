@@ -11,7 +11,7 @@ def prep_data(fp, remove_events_with_zero_flooding):
 def prep_for_modelling (fp, remove_events_with_zero_flooding):
     """prep_data plus modelling extras: random_variable, outflow NaN -> 0, cluster mean intensity, and meaningless columns dropped."""
     rainfall_events_all_df = load_events(fp, remove_zero_flooding=remove_events_with_zero_flooding, flood_props=False)
-    rainfall_events_all_df['random_variable'] = np.random.normal(size=len(rainfall_events_all_df))
+    rainfall_events_all_df['random_variable'] = np.random.default_rng(42).normal(size=len(rainfall_events_all_df))  # fixed seed: same values every run
 
     # Set NAN values to 0 (as they should represent the same thing)
     rainfall_events_all_df[['peak_cell_outflow_N', 
@@ -74,7 +74,7 @@ def create_temporal_subset (df, filter_before_or_after, filter_year):
     return df     
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Model evaluation settings shared by '3. ModelPerformanceEvaluation' and '3b. ModelPerformanceByCluster'
+# Predictor sets and event subsets shared by all modelling notebooks (PREDICTORS and SUBSET settings)
 # ---------------------------------------------------------------------------------------------------------------------
 # Predictor sets to toggle between (PREDICTORS setting) and compare: rainfall magnitude only vs everything
 PREDICTOR_SETS = {
@@ -83,7 +83,11 @@ PREDICTOR_SETS = {
              'peak_position_ratio', 'd50', 'gini', 'time_based_std', 'dry_ratio', 'max_quartile_index',
              'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'peak_cell_urban_prop',
              'cluster_n_cells_t50', 'cluster_n_cells_t80', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
-             'cluster_flood_10_area_t60_new', 'cluster_flood_10_area_t80_new', 'random_variable']}
+             'random_variable'],
+    # notebook 1's list: the 'all variables' model of the presentation (slides 16-18)
+    "core": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset', 'peak_position_ratio', 'd50',
+             'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
+             'random_variable']}
 
 # Event subsets to toggle between (SUBSET setting); applied after keeping events with more than one wet timestep
 SUBSETS = {"all": lambda d: d,
@@ -99,8 +103,50 @@ def load_evaluation_data(fp, subset="all"):
     df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
     df['peak_share'] = df['peak_share'] * 100
     for side in ['before', 'after']: df[f'rainfall_{side}_peak_pct'] = df[f'rainfall_{side}_peak'] / df['rainpeak_total_precip'] * 100
-    for t in ['t60', 't80']: df[f'cluster_flood_10_area_{t}_new'] = df[f'cluster_flood_10_area_{t}'] - df['rainpeak_10cm_area']  # flooding in the rest of the storm cluster
     df = create_temporal_subset(df, "before", 2020)
     df = SUBSETS[subset](df[df['length_of_active_rain'] > 1]).reset_index(drop=True)
     print(f"{subset}: {len(df)} events")
     return df
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Random forest settings and cross-validation folds, shared by all modelling notebooks
+# ---------------------------------------------------------------------------------------------------------------------
+import json
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import KFold, GroupKFold, GroupShuffleSplit, ShuffleSplit
+from config import DATA_DIR
+MODEL_DIR = DATA_DIR + "Models/"
+TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"   # written by '3. ModelSelection+HyperParameterTuning'
+FAST_RF_PARAMS = {"n_estimators": 100, "max_depth": 8}  # quick settings for exploring; MODEL_SETTINGS = "fast"
+
+def rf_params(setting="tuned", fp=TUNED_PARAMS_FP):
+    """Random forest parameters: "tuned" (the saved tuning result; FAST_RF_PARAMS if there is none yet), "fast", or a dict."""
+    if isinstance(setting, dict): params = setting
+    elif setting == "fast": params = FAST_RF_PARAMS
+    elif setting == "tuned" and os.path.exists(fp):
+        with open(fp) as f: saved = json.load(f)
+        params = saved["params"]; print(f"Tuned RF parameters ({saved['predictors']} predictors, {saved['subset']} events, saved {saved['date']}): {params}")
+    elif setting == "tuned": params = FAST_RF_PARAMS; print(f"No tuned parameters in {fp}: run '3. ModelSelection+HyperParameterTuning'. Using FAST_RF_PARAMS.")
+    else: raise ValueError("setting must be 'tuned', 'fast' or a dict of parameters")
+    return {"random_state": 42, "n_jobs": -1, **params}
+
+def make_rf(setting="tuned"): return RandomForestRegressor(**rf_params(setting))
+
+def cv_groups(df, how="block", block=50_000):
+    """Group of each event for grouped cross-validation: "block" (block x block m square of the peak cell: tests new places),
+    "storm" (same ensemble member and day: keeps one storm in one fold) or "random" (no groups)."""
+    if how == "block": return (df["rainpeak_x_coord"] // block).astype(int).astype(str) + "_" + (df["rainpeak_y_coord"] // block).astype(int).astype(str)
+    if how == "storm": return df["ens_num"].astype(str) + "_" + df["hydro_year"].astype(str) + "_" + df["rainfall_peak_day_hydro_360day"].astype(str)
+    if how == "random": return None
+    raise ValueError("how must be 'block', 'storm' or 'random'")
+
+def cv_folds(df, how="block", n_splits=5, seed=42):
+    """(cv, groups) for cross_validate / cross_val_predict / RandomizedSearchCV: pass both, as cv=cv, groups=groups."""
+    groups = cv_groups(df, how)
+    return (KFold(n_splits, shuffle=True, random_state=seed) if groups is None else GroupKFold(n_splits)), groups
+
+def holdout_split(df, how="block", test_size=0.25, seed=0):
+    """Positional train and test indices; with groups, no group is in both."""
+    groups = cv_groups(df, how)
+    splitter = ShuffleSplit(1, test_size=test_size, random_state=seed) if groups is None else GroupShuffleSplit(1, test_size=test_size, random_state=seed)
+    return next(splitter.split(df, groups=groups))

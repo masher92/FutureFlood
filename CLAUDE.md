@@ -52,12 +52,17 @@ Stages:
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
    names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
-   workflow (fit all vars → feature selection → tuning/evaluation with SHAP & permutation importance → final model saved
-   to `Data/Models/`), with helpers in `PrepDataFunctions.py`, `ModellingFunctions.py`, `ModelEvaluationFunctions.py`
-   (notebooks elsewhere that use them add `sys.path.insert(1, '../4_RandomForest')`). The two evaluation notebooks
-   (`3. ModelPerformanceEvaluation`, `3b. ModelPerformanceByCluster`) are driven by `SUBSET` and `PREDICTORS` settings
-   at the top, whose options are `SUBSETS` and `PREDICTOR_SETS` in `PrepDataFunctions.py` (add a new subset or predictor
-   set there rather than copying a notebook); each run saves its results to `Data/Models/evaluation/`.
+   workflow: 1 baseline (LR vs RF) → 2 feature selection → 3 model selection and tuning → 4 fit and save the final model
+   (`Data/Models/`) → 5/5b evaluation (SHAP, permutation importance, by cluster). Helpers are in `PrepDataFunctions.py`,
+   `ModellingFunctions.py`, `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
+   `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
+   settings at the top: `SUBSET` and `PREDICTORS` (options in `SUBSETS` and `PREDICTOR_SETS`: add a new subset or
+   predictor set there rather than copying a notebook), `MODEL_SETTINGS` and `CV`. Make models with
+   `make_rf(MODEL_SETTINGS)` / `rf_params(...)`: "tuned" reads the parameters notebook 3 saves (`TUNED_PARAMS_FP`),
+   "fast" uses `FAST_RF_PARAMS`. Make folds with `cv_folds(df, CV)` → `(cv, groups)` and pass both (`groups=groups`);
+   hold-out splits use `holdout_split(df, CV)`. `CV = "block"` (50 km squares) is the default, because nearby events
+   are similar and random folds overstate R² for new places. Notebook 3 tunes on training events only and scores on a
+   held-out test set. Evaluation runs save their results to `Data/Models/evaluation/`.
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
