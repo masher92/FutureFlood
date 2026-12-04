@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
-from matplotlib.colors import Normalize, PowerNorm
+from matplotlib.colors import Normalize, PowerNorm, ListedColormap, BoundaryNorm
 from matplotlib.collections import LineCollection
 from matplotlib.cm import ScalarMappable
 from scipy.stats import linregress
@@ -64,7 +64,7 @@ def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, ti
         style(axes[2], f"Change\n{timeperiod2} − {timeperiod1}")
     fig.tight_layout()
 
-# ── Block maps: per-block statistics (spatial.block_stats) as before | after | change (| % change) ────────────────────
+# ── Area maps: per-unit statistics (spatial.area_stats) as before | after | change (| % change) ────────────────────
 def block_outline(ax, occ, grid, lw=1.0):
     """Outline of the occupied blocks: draws only the edges whose neighbour is empty."""
     GX, GY = grid; h = (GX[1] - GX[0]) / 2; padded = np.pad(occ, 1, constant_values=False); segs = []
@@ -76,31 +76,46 @@ def block_outline(ax, occ, grid, lw=1.0):
         if not padded[i + 1, j + 2]: segs.append([(x + h, y - h), (x + h, y + h)])  # empty right
     lc = LineCollection(segs, colors="black", linewidths=lw, zorder=100, capstyle="projecting"); lc.set_clip_on(False); ax.add_collection(lc)
 
-def block_map(ax, s, cmap, title, label, vmin=None, vmax=None, gamma=None, diverging=False, extend="neither", grid=None, fontsize=13):
-    """One map of a (gx, gy)-indexed series. grid (spatial.block_grid) gives every panel the same extent and outlines the blocks."""
-    z = s.unstack("gx").sort_index() if grid is None else s.unstack("gx").reindex(index=grid[1], columns=grid[0])
-    if diverging: kw = dict(vmin=-vmax, vmax=vmax)
+def area_map(ax, s, cmap, title, label, vmin=None, vmax=None, gamma=None, diverging=False, extend="neither", grid=None, shapes=None, fontsize=13, norm=None, shrink=0.95):
+    """One map of a series indexed by spatial unit (spatial.area_stats). Blocks (gx, gy) are drawn as a grid: grid (spatial.block_grid) gives
+    every panel the same extent and outlines the blocks. With shapes (spatial.area_shapes) the units are polygons, light grey where empty.
+    norm overrides the colour scale; shrink sets the colourbar length. Returns the colourbar."""
+    if norm is not None: kw = dict(norm=norm)
+    elif diverging: kw = dict(vmin=-vmax, vmax=vmax)
     elif gamma is not None: kw = dict(norm=PowerNorm(gamma=gamma, vmin=vmin, vmax=vmax))
     else: kw = dict(vmin=vmin, vmax=vmax)
-    pc = ax.pcolormesh(z.columns, z.index, z.to_numpy(), cmap=cmap, shading="nearest", zorder=1, **kw)
-    if grid is not None: block_outline(ax, np.isfinite(z.to_numpy()), grid); ax.set_xlim(grid[0][0], grid[0][-1]); ax.set_ylim(grid[1][0], grid[1][-1])
-    cb = plt.colorbar(pc, ax=ax, shrink=0.95, extend=extend); cb.set_label(label, fontsize=fontsize); cb.ax.tick_params(labelsize=fontsize - 2)
+    if shapes is not None:
+        norm = kw.get("norm") or Normalize(kw["vmin"], kw["vmax"])
+        shapes.assign(val=s.reindex(shapes.index)).plot(column="val", ax=ax, cmap=cmap, norm=norm, edgecolor="grey", linewidth=0.4, missing_kwds={"color": "lightgrey"})
+        pc = ScalarMappable(norm=norm, cmap=cmap)
+    else:
+        z = s.unstack("gx").sort_index() if grid is None else s.unstack("gx").reindex(index=grid[1], columns=grid[0])
+        pc = ax.pcolormesh(z.columns, z.index, z.to_numpy(), cmap=cmap, shading="nearest", zorder=1, **kw)
+        if grid is not None: block_outline(ax, np.isfinite(z.to_numpy()), grid); ax.set_xlim(grid[0][0], grid[0][-1]); ax.set_ylim(grid[1][0], grid[1][-1])
+    cb = plt.colorbar(pc, ax=ax, shrink=shrink, extend=extend); cb.set_label(label, fontsize=fontsize); cb.ax.tick_params(labelsize=fontsize - 2)
     ax.set_title(title, fontsize=fontsize); ax.set_aspect("equal"); ax.set_axis_off()
+    return cb
+
+def class_map(ax, classes, categories, colours, title, grid=None, shapes=None, fontsize=13, shrink=0.4):
+    """Map of a categorical series indexed by spatial unit: one colour per category, labelled on the colourbar."""
+    codes = classes.map({c: i for i, c in enumerate(categories)}).astype(float)
+    cb = area_map(ax, codes, ListedColormap(colours), title, "", grid=grid, shapes=shapes, fontsize=fontsize, norm=BoundaryNorm(np.arange(-0.5, len(categories)), len(categories)), shrink=shrink)
+    cb.set_ticks(range(len(categories))); cb.set_ticklabels(categories)
 
 def change_maps(axs, s, label, cmap, delta_label, base="1990-2020", fut="2050-2080", q=100, gamma=None, shared=True, n=None,
-                change_title="Change", pct_label="% change", pct_threshold=0.05, grid=None):
+                change_title="Change", pct_label="% change", pct_threshold=0.05, grid=None, shapes=None):
     """Before | after | change on a row of axes, with a 4th axis adding % change (only where the baseline > pct_threshold).
     s has base and fut columns; q < 100 caps the colour scale at that percentile; shared=False gives each epoch its own
-    scale; n (per-epoch totals) is added to the titles."""
+    scale; n (per-epoch totals) is added to the titles. grid (blocks) or shapes (regions, catchments) go to area_map."""
     def limits(vals): vals = np.asarray(vals.dropna()); return (np.nanmin(vals) if gamma is not None else 0), np.nanpercentile(vals, q)
     lims = {ep: limits(pd.concat([s[base], s[fut]]) if shared else s[ep]) for ep in (base, fut)}
     for ax, ep in zip(axs[:2], (base, fut)):
-        block_map(ax, s[ep], cmap, ep + (f"\n(n={n[ep]:,.0f})" if n is not None else ""), label, *lims[ep], gamma=gamma, extend="max" if q < 100 else "neither", grid=grid)
+        area_map(ax, s[ep], cmap, ep + (f"\n(n={n[ep]:,.0f})" if n is not None else ""), label, *lims[ep], gamma=gamma, extend="max" if q < 100 else "neither", grid=grid, shapes=shapes)
     diff = s[fut] - s[base]
-    block_map(axs[2], diff, "RdBu_r", change_title, delta_label, vmax=diff.abs().quantile(0.98), diverging=True, extend="both", grid=grid)
+    area_map(axs[2], diff, "RdBu_r", change_title, delta_label, vmax=diff.abs().quantile(0.98), diverging=True, extend="both", grid=grid, shapes=shapes)
     if len(axs) > 3:
         pct = (100 * diff / s[base]).where(s[base] > pct_threshold)
-        block_map(axs[3], pct, "RdBu_r", "Relative change (%)", pct_label, vmax=np.nanpercentile(np.abs(pct.dropna()), 98), diverging=True, extend="both", grid=grid)
+        area_map(axs[3], pct, "RdBu_r", "Relative change (%)", pct_label, vmax=np.nanpercentile(np.abs(pct.dropna()), 98), diverging=True, extend="both", grid=grid, shapes=shapes)
 
 def section_figure(sections, ncols, figsize, title_size=22, subtitle_size=11, header_height=0.22, **gridspec_kw):
     """Figure with a heading band (title, grey subtitle) above each section's rows of axes. sections: (title, subtitle, n_rows).

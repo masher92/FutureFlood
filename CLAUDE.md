@@ -61,14 +61,25 @@ Stages:
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
-   `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.block_stats`/`block_grid`
-   with `plotting.change_maps`/`section_figure` (regular blocks) or `stats.regional_change_summary` with
-   `plotting.make_spatial_change_plot` (regions): extend these with an option rather than copying them into a notebook.
+   `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.area_stats` (one `scale`: `"block"`,
+   `"region"` or `"catchment"`; `per="member"` or `"total"` events/yr) with `plotting.change_maps`/`section_figure`
+   (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons), or
+   `stats.regional_change_summary` with `plotting.make_spatial_change_plot` (regions per 1000 km²). Offer a new
+   variant as a setting or option, not as a copy of a notebook: `FutureFloodRiskSpatialVariation` switches scale with
+   `SCALE`. `AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
+   presentation or paper: add a line when a figure is used.
    `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
 `Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,
 `X.*` notebooks and `*-Copy1` notebooks are exploratory, superseded or diagnostic.
+
+## Communication
+
+- Write every answer to the user in ASD-STE100 Simplified Technical English: short sentences (procedures 20 words
+  maximum, descriptions 25), active voice, one instruction per sentence, imperative verbs for procedures, simple
+  approved words with one meaning each, and one topic per paragraph. Technical names (functions, files, variables)
+  stay as they are.
 
 ## Conventions and gotchas
 

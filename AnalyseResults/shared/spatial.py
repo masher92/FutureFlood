@@ -41,23 +41,43 @@ def add_geometries(df, catchments=None):
 
 
 # ── Regular blocks (e.g. 25-30 km) for mapping event statistics ───────────────────────────────────────────────────
-def block_stats(df, val, thresholds=(), both_epochs=True, base="1990-2020", fut="2050-2080", block=25_000, min_events=10, yrs=30,
-                x="rainpeak_x_coord", y="rainpeak_y_coord", ens="ens_num", epoch="epoch"):
-    """Per block and epoch: events/yr ("freq", per member), mean and max of val, and events/yr above each threshold
-    ("freq_sev"; "n_sev" holds the epoch totals). Blocks need min_events in the baseline (and future, if both_epochs)."""
-    d = df[df[epoch].isin([base, fut])].dropna(subset=[val, x, y]).copy()
-    d["gx"], d["gy"] = (d[x] // block) * block + block / 2, (d[y] // block) * block + block / 2  # block centres
-    keys, cols = ["gx", "gy", epoch], [base, fut]
-    scale = yrs * d.groupby(epoch)[ens].nunique().reindex(cols)  # member-years per epoch
+# Spatial scales for the epoch-change maps: the columns that name one spatial unit
+SCALES = {"block": ["gx", "gy"], "region": ["geo_region"], "catchment": ["catchment_num"]}
+
+def area_stats(df, val, scale="block", thresholds=(), per="member", mean_above=None, per_area=False, both_epochs=True, base="1990-2020",
+               fut="2050-2080", block=25_000, min_events=10, yrs=30, x="rainpeak_x_coord", y="rainpeak_y_coord", ens="ens_num", epoch="epoch"):
+    """Per spatial unit and epoch: events/yr ("freq"), mean and max of val, and events/yr above each threshold ("freq_sev"; "n_sev" holds
+    the epoch totals). scale: "block" (block x block m squares, indexed gx, gy), "region" (geo_region) or "catchment" (catchment_num).
+    per="member": events/yr of one ensemble member (the member mean); per="total": all members added together. mean_above: average only
+    events with val above it. per_area: events/yr per 1000 km2 of the unit. Units need min_events in the baseline (and future, if both_epochs)."""
+    if scale not in SCALES or per not in ("member", "total"): raise ValueError(f"scale must be one of {list(SCALES)}, per 'member' or 'total'")
+    d = df[df[epoch].isin([base, fut])].dropna(subset=[val]).copy()
+    if scale == "block": d = d.dropna(subset=[x, y]); d["gx"], d["gy"] = (d[x] // block) * block + block / 2, (d[y] // block) * block + block / 2  # block centres
+    keys, cols = SCALES[scale] + [epoch], [base, fut]; d = d.dropna(subset=keys)
+    exposure = yrs * (d.groupby(epoch)[ens].nunique().reindex(cols) if per == "member" else 1)  # years (x members) per epoch
     g = d.groupby(keys)[val].agg(["count", "mean", "max"]).unstack(epoch)
     ok_base, ok_fut = g["count"][base].fillna(0) >= min_events, g["count"][fut].fillna(0) >= min_events
     keep = (ok_base & ok_fut) if both_epochs else ok_base
-    out = {"freq": g["count"].reindex(columns=cols).fillna(0).div(scale, axis=1).loc[keep], "mean": g["mean"].reindex(columns=cols).loc[keep],
+    area = unit_area_km2(scale, block) / 1000 if per_area else 1  # in units of 1000 km2
+    if isinstance(area, pd.Series): area = area.reindex(g.index)
+    def rate(cnt): return cnt.div(exposure, axis=1).div(area, axis=0).loc[keep]
+    mean = g["mean"] if mean_above is None else d[d[val] > mean_above].groupby(keys)[val].mean().unstack(epoch).reindex(g.index)
+    out = {"freq": rate(g["count"].reindex(columns=cols).fillna(0)), "mean": mean.reindex(columns=cols).loc[keep],
            "max": g["max"].reindex(columns=cols).loc[keep], "freq_sev": {}, "n_sev": {}}
     for thr in thresholds:
         cnt = d[d[val] > thr].groupby(keys).size().unstack(epoch).reindex(index=g.index, columns=cols).fillna(0)
-        out["freq_sev"][thr], out["n_sev"][thr] = cnt.div(scale, axis=1).loc[keep], cnt.sum()  # totals are before the keep mask
+        out["freq_sev"][thr], out["n_sev"][thr] = rate(cnt), cnt.sum()  # totals are before the keep mask
     return out
+
+def area_shapes(scale):
+    """Polygons for scale "region" (indexed geo_region) or "catchment" (indexed catchment_num): pass as shapes= to plotting.change_maps."""
+    if scale == "region": return gpd.read_file(REGIONS_SHP).set_index("geo_region")[["geometry"]].to_crs(27700)
+    if scale == "catchment": return CATCHMENTS.set_index("HA_NUM")[["geometry"]].rename_axis("catchment_num").to_crs(27700)
+    raise ValueError("area_shapes: scale must be 'region' or 'catchment' (blocks use block_grid)")
+
+def unit_area_km2(scale, block=25_000):
+    """Area of each spatial unit in km2 (a constant for blocks)."""
+    return block ** 2 / 1e6 if scale == "block" else area_shapes(scale).geometry.area / 1e6
 
 def block_grid(df, block, x="rainpeak_x_coord", y="rainpeak_y_coord"):
     """Block centres covering every event, padded by one empty block: pass as grid= to plotting.block_map / change_maps."""

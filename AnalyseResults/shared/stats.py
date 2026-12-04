@@ -57,18 +57,17 @@ def partial_r2_for_catchment(df_catch, flood_metric='10cm_area'):
     return r2_base, r2_full, max(r2_full - r2_base, 0)  # clip at 0; negative = SM adds nothing
 
 
-def regional_change_summary(df, val, severe, area_km2, base="1990-2020", fut="2050-2080", region_col="geo_region"):
-    """Per region, before (start_year < 2020) and after (> 2050): event counts, events/yr, mean of val, val summed per year,
-    events/yr with val > severe, the per-year values per 1000 km2, and the change in val/yr split into count and severity."""
-    periods = {base: df[df["start_year"] < 2020], fut: df[df["start_year"] > 2050]}
-    n_members = df["ens_num"].nunique()
+def regional_change_summary(df, val, severe, area_km2, base="1990-2020", fut="2050-2080", region_col="geo_region", per="member", yrs=30, epoch="epoch"):
+    """Per region and epoch: event counts, events/yr, mean of val, val summed per year, events/yr with val > severe, the per-year
+    values per 1000 km2, and the change in val/yr split into count and severity. per="member" or "total", as in spatial.area_stats."""
+    periods = {tag: df[df[epoch] == tag] for tag in (base, fut)}
     summary = pd.concat([d.groupby(region_col)[val].agg(**{f"n_events_{tag}": "size", f"mean_{tag}": "mean"}) for tag, d in periods.items()], axis=1)
     cnt_cols = [f"n_events_{base}", f"n_events_{fut}"]; summary[cnt_cols] = summary[cnt_cols].fillna(0).astype(int)
     summary["n_events_change"] = summary[f"n_events_{fut}"] - summary[f"n_events_{base}"]
     summary["n_events_pct_change"] = summary["n_events_change"] / summary[f"n_events_{base}"] * 100
     summary["mean_change"] = summary[f"mean_{fut}"] - summary[f"mean_{base}"]
     for tag, d in periods.items():
-        exposure = d["start_year"].nunique() * n_members  # member-years
+        exposure = yrs * (d["ens_num"].nunique() if per == "member" else 1)  # years (x members)
         summary[f"events_per_yr_{tag}"] = summary[f"n_events_{tag}"] / exposure
         summary[f"total_per_yr_{tag}"] = (d.groupby(region_col)[val].sum() / exposure).reindex(summary.index).fillna(0)
         summary[f"severe_per_yr_{tag}"] = (d[d[val] > severe].groupby(region_col).size() / exposure).reindex(summary.index).fillna(0)
