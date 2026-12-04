@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from matplotlib.colors import Normalize, PowerNorm, ListedColormap, BoundaryNorm
 from matplotlib.collections import LineCollection
+from matplotlib.lines import Line2D
 from matplotlib.cm import ScalarMappable
 from scipy.stats import linregress
 
@@ -268,3 +269,48 @@ def plot_with_best_fit_line(results_df, ax, col1, col2, label1, label2, title):
     ax.text(0.05, 0.95, f'$R^2 = {r2:.2f}$', transform=ax.transAxes, verticalalignment='top')
     ax.set_xlabel(label1); ax.set_ylabel(label2); ax.set_title(title)
     return sc
+
+
+# ----------------------------------------------------------------
+# Group comparisons of two epochs (3_FutureRisk/FutureRiskByGroup)
+# ----------------------------------------------------------------
+
+EPOCH_STYLES = {"1990-2020": dict(ls="-", lw=3.5, alpha=0.4), "2050-2080": dict(ls="--", lw=1.8, alpha=1)}
+
+def plot_exceedance(df, col, by, groups, colours, mode="annual", years=None, xlabel=None, title=None, name=str, ncols=7):
+    """Exceedance curve of `col` in each group (one panel per group), baseline solid and future dashed.
+    mode "annual": events per year above each value (years = {epoch: ensemble-years}); "conditional": share of the events above each value."""
+    nrows = int(np.ceil(len(groups) / ncols)); ncols = min(ncols, len(groups))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.3 * ncols + 1, 2.6 * nrows + 0.8), sharex=True, sharey=True, squeeze=False)
+    for ax, g in zip(axes.flat, groups):
+        n = {}
+        for ep, style in EPOCH_STYLES.items():
+            v = np.sort(df.loc[(df[by] == g) & (df.epoch == ep), col].dropna().to_numpy())
+            n[ep] = len(v)
+            if not len(v): continue
+            y = (len(v) - np.arange(len(v))) / (len(v) if mode == "conditional" else years[ep])
+            ax.plot(v, y, color=colours[g], **style)
+        ax.set_yscale("log"); ax.set_title(name(g), fontsize=10)
+        if n["1990-2020"]: ax.text(0.97, 0.95, f"events {100 * (n['2050-2080'] / n['1990-2020'] - 1):+.0f}%", transform=ax.transAxes, ha="right", va="top", fontsize=8)
+    for ax in list(axes.flat)[len(groups):]: ax.set_visible(False)
+    fig.supxlabel(xlabel or col)
+    fig.supylabel("Events per year above the value" if mode == "annual" else "Share of events above the value")
+    fig.legend(handles=[Line2D([0], [0], color="k", **st, label=ep) for ep, st in EPOCH_STYLES.items()], loc="upper right", frameon=False)
+    if title: fig.suptitle(title)
+    plt.tight_layout(); plt.show()
+
+def plot_ecdf(df, col, by, groups, colours, xlabel=None, name=str, ncols=7):
+    """Cumulative distribution of `col` in each group (one panel per group), baseline solid and future dashed, medians as thin lines."""
+    nrows = int(np.ceil(len(groups) / ncols)); ncols = min(ncols, len(groups))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.3 * ncols + 1, 2.4 * nrows + 0.8), sharex=True, sharey=True, squeeze=False)
+    for ax, g in zip(axes.flat, groups):
+        for ep, style in EPOCH_STYLES.items():
+            v = np.sort(df.loc[(df[by] == g) & (df.epoch == ep), col].dropna().to_numpy())
+            if not len(v): continue
+            ax.step(v, np.arange(1, len(v) + 1) / len(v), where="post", color=colours[g], **style)
+            ax.axvline(np.median(v), color=colours[g], ls=style["ls"], lw=0.8, alpha=0.5)
+        ax.set_title(name(g), fontsize=10); ax.grid(alpha=0.2); ax.set_ylim(0, 1)
+    for ax in list(axes.flat)[len(groups):]: ax.set_visible(False)
+    fig.supxlabel(xlabel or col); fig.supylabel("Cumulative share of events")
+    fig.legend(handles=[Line2D([0], [0], color="k", **st, label=ep) for ep, st in EPOCH_STYLES.items()], loc="upper right", frameon=False)
+    plt.tight_layout(); plt.show()

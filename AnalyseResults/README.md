@@ -1,0 +1,63 @@
+# AnalyseResults: which notebook answers which question
+
+All notebooks read the final event table (`FINAL_TABLE` in `ProcessEvents/config.py`) through `load_events()` in `shared/load.py`.
+Each notebook has a **Settings** cell at the top: change a setting there, not a copy of the notebook.
+`FIGURES.md` lists the figures used in presentations and papers, with the notebook, section and settings of each.
+
+## 1_DriverChanges: how do the rainfall events and their conditions change?
+
+| Notebook | Question | Main settings |
+|---|---|---|
+| `DriverTrends` | How do rainfall, temporal loading, soil and flooding variables change from 1991 to 2080: over GB, per group, and on maps? | `VARIABLES`, `BY`, `MIN_LENGTH` / `MAX_LENGTH`, `MAP_SCALE`, `MAP_VARS` |
+| `ChangesInSeasonality` | In which months do the events occur, and does this change? | — |
+| `AnalyseAntedentConditionsDifferentSoilTypes` | How wet is the soil before events, for each hydraulic-conductivity class? (Reads the pre-v4 table on purpose.) | — |
+| `PlotHCSpatially` | Map of the hydraulic-conductivity classes | — |
+
+## 2_FloodResponse: how does flooding respond to the rainfall?
+
+| Notebook | Question | Main settings |
+|---|---|---|
+| `FloodResponseCurves` | How does flooding increase with rainfall intensity, for each group (period, cluster, region, season, …), and does this change over time? | `OUTCOME`, `LINES`, `PANELS`, `X` |
+| `RainfallFloodCoupling` | How closely does flooding follow the rainfall in each place, does this change, and which rainfall duration does it follow most closely? | `SCALE`, `RAIN`, `METRIC`, `FLOODED_ONLY`, `COMPARE_EPOCHS` |
+| `StormTimingEffect` | Do storms that peak late flood more than storms with the same rainfall that peak early, and does this differ between landscapes? | `TIMING`, `BY`, `UNIMODAL_ONLY`, `MIN_LENGTH`, `STEP` |
+
+## 3_FutureRisk: where and how much does flood risk change?
+
+| Notebook | Question | Main settings |
+|---|---|---|
+| `FutureFloodRiskSpatialVariation` | Maps of the change in extreme-rainfall and severe-flood frequency, and where rainfall and flooding increase together or separately | `SCALE`, `PER`, `PER_AREA`, `SHOW_PCT`, `SHORT_EVENTS_ONLY` |
+| `FutureRiskByGroup` | For each cluster, region, city or ITL2 region: how do event frequency, intensity distribution, exceedance and flood burden change? | `BY`, `RAIN`, `OUTCOME`, `EXCEED_VARS`, `SPLIT_BY_LENGTH` |
+
+## 4_RandomForest: what drives the flooding? (run in order)
+
+| Notebook | Step |
+|---|---|
+| `1. CompareModelsAndPredictorSets` | Compare model types and predictor sets (includes the slide 16–18 version) |
+| `2. SelectPredictors` | Choose the predictors by cross-validated R² |
+| `3. TuneModel` | Tune the random forest on training events; saves the tuned settings |
+| `4. EvaluateAndExplain` | Score, compare predictor sets (3b), SHAP and permutation importance. **Report section 5** (cross-validated) |
+| `4b. EvaluateAndExplainByCluster` | The same for each landscape cluster; section 6: storm timing with the model |
+| `5. FinalModel_PredictFuture` | Train on 1991–2020, save the model, predict 2051–2080 |
+
+Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (`"tuned"` / `"fast"`), `CV` (`"block"` by default).
+
+## Diagnostics: checks and one-off investigations
+
+| Notebook | What it checks |
+|---|---|
+| `ZeroFloodCells` | Cells where heavy rain often gives no flooding |
+| `CheckModalityClassification` | The classification of storms into one, two or more peaks (by eye, on example events) |
+| `CompareTemporalLoadingMetrics` | How D50, peak position and % of rain before the peak relate |
+| `TestSpatialExtentVariables` | Whether storm-footprint predictors improve the random forest |
+| `TestingDifferentKindsofEvents` | Gaps between events, event classes and their trends |
+
+## shared/
+
+| Module | Contents |
+|---|---|
+| `load.py` | `load_events()`, the epochs, periods, bins, seasons and `GROUPS` |
+| `spatial.py` | Regions, catchments, blocks, cities and ITL2 regions; `area_stats`, `add_unit`, `add_places`, `group_area_km2` |
+| `stats.py` | Trends, flood curves, coupling, cross-validated R² |
+| `plotting.py` | Maps (`area_map`, `change_maps`, `class_map`), flood curves, exceedance curves, `CLUSTER_COLOURS` |
+
+Superseded notebooks are in `Old/AnalyseResults/`, in the same folder structure.

@@ -100,3 +100,42 @@ def add_unit(df, scale, block=25_000, x="rainpeak_x_coord", y="rainpeak_y_coord"
         size = 5_000 if scale == "cell" else block
         df["gx"], df["gy"] = (df[x] // size) * size + size / 2, (df[y] // size) * size + size / 2
     return df, UNIT_KEYS[scale]
+
+
+# ----------------------------------------------------------------
+# Places for group comparisons: cities, ITL2 regions, and the area of each group
+# ----------------------------------------------------------------
+
+CITIES = {"Norwich": (1.2974, 52.6309), "Leeds": (-1.5491, 53.8008), "Inverness": (-4.2247, 57.4778)}   # (lon, lat)
+
+def add_places(df, kind, names=None, radius=25_000):
+    """Add a column `kind` with the place of each event, and keep only events in a place.
+    kind "city": events within `radius` m of each city in `names` (a dict name -> (lon, lat); default CITIES).
+    kind "itl2": events in the ITL2 regions listed in `names` (ITL221NM values). Returns (df, area_km2 of each place)."""
+    import geopandas as gpd
+    from pyproj import Transformer
+    if kind == "city":
+        to_bng = Transformer.from_crs("EPSG:4326", "EPSG:27700", always_xy=True)
+        parts = []
+        for name, (lon, lat) in (names or CITIES).items():
+            cx, cy = to_bng.transform(lon, lat)
+            parts.append(df[np.hypot(df.rainpeak_x_coord - cx, df.rainpeak_y_coord - cy) <= radius].assign(city=name))
+        out = pd.concat(parts)
+        return out, pd.Series(np.pi * radius ** 2 / 1e6, index=list((names or CITIES)))
+    if kind == "itl2":
+        from config import ITL2_SHP
+        reg = gpd.read_file(ITL2_SHP).to_crs(27700)
+        reg = reg[reg.ITL221NM.isin(names)][["ITL221NM", "geometry"]].rename(columns={"ITL221NM": "itl2"})
+        cells = df[["rainpeak_x_coord", "rainpeak_y_coord"]].drop_duplicates()
+        cells = gpd.GeoDataFrame(cells, geometry=gpd.points_from_xy(cells.rainpeak_x_coord, cells.rainpeak_y_coord), crs=27700)
+        tagged = gpd.sjoin(cells, reg, how="inner", predicate="within")[["rainpeak_x_coord", "rainpeak_y_coord", "itl2"]]
+        return df.merge(tagged, on=["rainpeak_x_coord", "rainpeak_y_coord"]), reg.set_index("itl2").geometry.area / 1e6
+    raise ValueError("kind must be 'city' or 'itl2'")
+
+def group_area_km2(col):
+    """Area (km²) of each group of a GROUPS column: clusters from the 5 km cluster map (25 km² per cell), regions from their shapes."""
+    if col == "cluster_7":
+        from config import CLUSTER_MAP
+        return pd.read_pickle(CLUSTER_MAP).cluster_7.value_counts().sort_index() * 25.0
+    if col == "geo_region": return area_shapes("region").geometry.area / 1e6
+    return None

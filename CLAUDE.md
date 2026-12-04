@@ -42,13 +42,13 @@ Stages:
      New derived variables should follow this pattern rather than writing another full copy of the table.
    - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
    - Full step table: `ProcessEvents/readme.md`.
-3. **Analyse** — `AnalyseResults/` is grouped by research question: `1_DriverChanges/` (how rainfall, seasonality,
-   soil moisture and temporal loading change), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
+3. **Analyse** — `AnalyseResults/` is grouped by research question (`AnalyseResults/README.md` lists each notebook, its question and
+   main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; seasonality), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
    bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
    `StormTimingEffect`: the timing question without the model, for all events or for each group of `BY` (e.g. cluster); `RainfallFloodCoupling`: rainfall–flood correlation per place,
-   at the `SCALE` set, its change between the epochs, and the critical rainfall duration), `3_FutureRisk/` (spatial, cluster and regional
-   change in flood risk), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
-   `FINAL_TABLE` from config (except `Checking` and `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables
+   at the `SCALE` set, its change between the epochs, and the critical rainfall duration), `3_FutureRisk/` (`FutureFloodRiskSpatialVariation`: change maps;
+   `FutureRiskByGroup`: frequency, intensity, exceedance and flood burden per cluster, region, city or ITL2 region, set by `BY`), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
+   `FINAL_TABLE` from config (except `AnalyseAntedentConditionsDifferentSoilTypes`, which uses an older table
    on purpose). Old column names `d50_n` etc. and
    `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
@@ -69,7 +69,7 @@ Stages:
    Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
-   `REGION_ORDER`, `cities_df`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.area_stats` (one `scale`: `"block"`,
+   `REGION_ORDER`, `add_places` for cities / ITL2 regions, `group_area_km2`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.area_stats` (one `scale`: `"block"`,
    `"region"` or `"catchment"`; `per="member"` or `"total"` events/yr) with `plotting.change_maps`/`section_figure`
    (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons), or
    `stats.regional_change_summary` with `plotting.make_spatial_change_plot` (regions per 1000 km²). Offer a new

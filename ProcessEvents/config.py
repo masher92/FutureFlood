@@ -11,6 +11,7 @@ DATA_DIR        = MOLLY_DIR_FF + "Data/"
 OUT_DIR         = DATA_DIR + EVENT_DETAILS_VERSION + "/"                 # event tables (steps 1-8)
 FLOOD_ROOT      = DATA_DIR + "PluvialResults/" + FLOOD_RESULTS_VERSION + "/"  # flood results on 5km grid
 FINAL_TABLE     = OUT_DIR + "all_catchments_final.pkl"                   # the table analysis should read
+CLUSTER_MAP     = OUT_DIR + "5km_cluster.pkl"                            # 5 km landscape clusters (step 6): one row per cell
 SOIL_STATIC_DIR = DATA_DIR + "SoilStaticVariables/"
 SOIL_INFO_DIR   = DATA_DIR + "SoilInfo/"
 CATCHMENT_SHP   = DATA_DIR + "CatchmentShapefiles/hyd_areas_GB_with_subcatchments.shp"
