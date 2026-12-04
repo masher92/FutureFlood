@@ -77,3 +77,32 @@ def regional_change_summary(df, val, severe, area_km2, base="1990-2020", fut="20
     summary["change_from_count"], summary["change_from_severity"] = (N1 - N0) * S0, N1 * (S1 - S0)  # these sum to the change in total_per_yr
     for c in ["change_from_count", "change_from_severity"]: summary[f"{c}_per1000km2"] = summary[c] / area_km2 * 1000
     return summary
+
+
+# ----------------------------------------------------------------
+# Flood response curves and their trends across the periods
+# ----------------------------------------------------------------
+
+def flood_curves(df, lines, outcome, panels=None, x="intensity_bin", min_n=30):
+    """Mean, standard error and number of events of `outcome` per `x` bin, for each group of `lines` (and of `panels`).
+    Groups with fewer than min_n events in a bin are left out. Returns a table indexed by ([panels,] lines, x)."""
+    keys = [k for k in (panels, lines, x) if k]
+    t = df.groupby(keys, observed=True)[outcome].agg(["mean", "sem", "size"]).rename(columns={"size": "n"})
+    return t[t.n >= min_n]
+
+def period_trends(df, by, outcome, x="intensity_bin", period="period", min_n=30):
+    """Linear trend of `outcome` across the three periods (coded 0, 1, 2), fitted to the events of each `by` group and `x` bin.
+    Returns slope (change per period step), its standard error, p-value and number of events."""
+    step = {p: i for i, p in enumerate(df[period].cat.categories if hasattr(df[period], "cat") else sorted(df[period].dropna().unique()))}
+    rows = []
+    for (g, b), d in df.dropna(subset=[period, outcome]).groupby([by, x], observed=True):
+        if len(d) < min_n or d[period].nunique() < 2: continue
+        fit = linregress(d[period].map(step).astype(float), d[outcome])
+        rows.append({by: g, x: b, "slope": fit.slope, "se": fit.stderr, "p_value": fit.pvalue, "n": len(d)})
+    return pd.DataFrame(rows)
+
+def cv_r2(df, cols, target, groups=None, n_splits=5, seed=0):
+    """Cross-validated R² of a linear regression of target on cols. With groups (e.g. a cell id), no group is in two folds."""
+    from sklearn.model_selection import KFold, GroupKFold, cross_val_predict
+    cv = KFold(n_splits, shuffle=True, random_state=seed) if groups is None else GroupKFold(n_splits)
+    return r2_score(df[target], cross_val_predict(LinearRegression(), df[cols], df[target], cv=cv, groups=groups))

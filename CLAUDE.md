@@ -43,8 +43,9 @@ Stages:
    - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
    - Full step table: `ProcessEvents/readme.md`.
 3. **Analyse** — `AnalyseResults/` is grouped by research question: `1_DriverChanges/` (how rainfall, seasonality,
-   soil moisture and temporal loading change), `2_FloodResponse/` (flooding vs rainfall, soil moisture and timing; rainfall
-   type, critical duration, physically similar cells, landscape clusters), `3_FutureRisk/` (spatial, cluster and regional
+   soil moisture and temporal loading change), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
+   bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
+   `StormTimingEffect`: the timing question without the model; regressions by scale, critical duration, rainfall type), `3_FutureRisk/` (spatial, cluster and regional
    change in flood risk), `4_RandomForest/` and `Diagnostics/` (checks and one-off investigations). Notebooks read
    `FINAL_TABLE` from config (except `Checking` and `AnalyseAntedentConditionsDifferentSoilTypes`, which use older tables
    on purpose). Old column names `d50_n` etc. and

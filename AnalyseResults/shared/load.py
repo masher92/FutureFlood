@@ -20,14 +20,31 @@ LOADING_BINS = [0, 20, 40, 60, 80, 100]
 PEAK_SHARE_BINS = [0, 0.20, 0.40, 0.60, 0.80, 1]
 HC_BINS = [0, 0.5, 1, 1.5, 2, 3, 5, 8]
 ACC_BINS = [30, 50, 70, 100, 140, 180, 220, np.inf]
+LENGTH_BINS = [1, 10, 30, np.inf]   # timesteps of active rain: short, medium, long events
 INT_LABELS, LOADING_LABELS, PEAK_SHARE_LABELS, HC_LABELS, ACC_LABELS = [bin_labels(b) for b in (INT_BINS, LOADING_BINS, PEAK_SHARE_BINS, HC_BINS, ACC_BINS)]
 BINS = {"intensity_bin": ("rainpeak_peak_value", INT_BINS), "loading_bin": ("d50", LOADING_BINS), "peak_share_bin": ("peak_share", PEAK_SHARE_BINS),
-        "hc_bin": ("hc_at_peak", HC_BINS), "accumulation_bin": ("total_acc", ACC_BINS)}
+        "hc_bin": ("hc_at_peak", HC_BINS), "accumulation_bin": ("total_acc", ACC_BINS), "length_bin": ("length_of_active_rain", LENGTH_BINS)}
+
+# Names of the standard event groupings (columns made by load_events with bins / periods / epochs / seasons / regions),
+# for settings such as LINES and PANELS in 2_FloodResponse/FloodResponseCurves.
+GROUPS = {"period": "period", "epoch": "epoch", "region": "geo_region", "cluster": "cluster_7", "moisture": "moisture_class", "season": "season",
+          "length": "length_bin", "d50": "loading_bin", "peak_share": "peak_class", "hc": "hc_bin", "accumulation": "accumulation_bin",
+          "modality": "modality"}
+SEASON_ORDER = ["DJF", "MAM", "JJA", "SON"]
+
+def group_order(df, col, orders=None):
+    """Display order of a grouping column: its categories, an order in `orders` (e.g. {"geo_region": REGION_ORDER}), SEASON_ORDER, or sorted values."""
+    if col is None: return None
+    present = set(df[col].dropna().unique())
+    if hasattr(df[col], "cat"): return [c for c in df[col].cat.categories if c in present]
+    order = (orders or {}).get(col) or (SEASON_ORDER if col == "season" else sorted(present))
+    return [c for c in order if c in present]
 
 def add_bins(df):
     """Add the standard bins (intensity, loading, peak share, hydraulic conductivity, accumulation) and peak_class."""
     for name, (col, edges) in BINS.items(): df[name] = pd.cut(df[col], bins=edges, labels=bin_labels(edges), include_lowest=True)
     df["peak_class"] = pd.cut(df["peak_share"], [0, 0.5, 0.8, 1.0], labels=["spread", "mixed", "peak-dominated"], include_lowest=True)
+    df["moisture_class"] = pd.qcut(df["rainpeak_sm_day_before_onset"], 3, labels=["Dry", "Mid", "Wet"])   # terciles of antecedent soil moisture
     return df
 
 def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, epochs=False, periods=False, bins=False, seasons=False, regions=False):

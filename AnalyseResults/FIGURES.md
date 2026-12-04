@@ -11,8 +11,8 @@ Add a line when a figure goes into a paper or a presentation.
 | 16–18 | Predicted vs observed flooding: rainfall only (R² 0.16) and all variables (R² 0.79) | `4_RandomForest/1. CompareModelsAndPredictorSets` → "Presentation version (slides 16–18)" | `PREDICTORS = "rainfall"`, then `"core"`; `MODEL_SETTINGS = "fast"`, `CV = "random"` (the slides used random folds). `4. EvaluateAndExplain` → "3b. Compare predictor sets" gives all scores in one run. Original: `Old/AnalyseResults/4_RandomForest/1. Fit_RF_AllVars-Copy1` |
 | 19–20 | Mean SHAP bars, coloured as landscape / rainfall magnitude / other rainfall | `4_RandomForest/4. EvaluateAndExplain` → "4.d" (one split, as on the slides). Report section 5 (cross-validated) instead | The slides used a predictor list with `rainfall_before_peak_pct` (R² 0.79). The `"full"` set in `PREDICTOR_SETS` differs (R² 0.82) |
 | 22–23 | Map of the 7 landscape clusters | `ProcessEvents/6.ClusterAnalysis` → "Run the analysis with the optimal number of clusters" → "Plot" | `cluster_7` |
-| 23 | Mean flooded area against peak intensity, one line per cluster | `3_FutureRisk/AnalyseResultsByCluster` → "Inspect average flooding per rainfall in each cluster" | The slide labels the top bin "100+". The correct label is "70+" (now fixed in `shared/load.py`) |
-| 25 | Future work: effect of storm timing in each landscape | `2_FloodResponse/ChangesInFloodPerTemporalLoading`; `4_RandomForest/4b. EvaluateAndExplainByCluster` → "6. Does storm timing matter…" | Work in progress |
+| 23 | Mean flooded area against peak intensity, one line per cluster | `3_FutureRisk/AnalyseResultsByCluster` → "Inspect average flooding per rainfall in each cluster" | The same curves with any grouping: `2_FloodResponse/FloodResponseCurves` (`LINES = "cluster"`). The slide labels the top bin "100+". The correct label is "70+" (now fixed in `shared/load.py`) |
+| 25 | Future work: effect of storm timing in each landscape | `2_FloodResponse/StormTimingEffect`; `4_RandomForest/4b. EvaluateAndExplainByCluster` → "6. Does storm timing matter…" | Work in progress |
 
 ## Spatial change maps: one notebook, three scales
 
