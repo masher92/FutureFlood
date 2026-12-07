@@ -78,7 +78,7 @@ Stages:
    `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
-`Old/`, `CompareV4_V5/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,
+`Old/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,
 `X.*` notebooks and `*-Copy1` notebooks are exploratory, superseded or diagnostic.
 
 ## Communication
@@ -93,13 +93,18 @@ Stages:
 - Notebooks import sibling modules by plain name and reach config with `sys.path.insert(1, '../ProcessEvents')` (or
   `'../../ProcessEvents'` one folder deeper), so run them with the notebook's own folder as the working directory.
   Shared `.py` helpers that need config locate it from `__file__` instead, because they're imported from several folders.
-- Version switches are `EVENT_DETAILS_VERSION` and `FLOOD_RESULTS_VERSION` at the top of `config.py` (v5 exists);
-  `OUT_DIR`, `FLOOD_ROOT` and `FINAL_TABLE` follow from them.
+- Version switches are `EVENT_DETAILS_VERSION` and `FLOOD_RESULTS_VERSION` at the top of `config.py`;
+  `OUT_DIR`, `FLOOD_ROOT` and `FINAL_TABLE` follow from them. V5 (flood model rerun with the soil-moisture fix) exists only for
+  catchments 23, 40 and 105, ensemble member 01; its step 1 output is in `V5_STEP1_DIR`, compared in `Diagnostics/CompareModelVersions`.
 - UKCP data uses a 360-day calendar (`cftime`) and hydrological years running 1 Dec–30 Nov; files are named
   `..._{yr-1}1201-{yr}1130_...`. Events in early December may need the previous year's file.
 - Grids are OSGB (EPSG:27700). Rainfall/flood/soil 5 km arrays must align; code subsets to catchment bbox and keeps
   offsets so local indices map back to the full grid (`*_global` vs local columns).
 - Catchments are CEH hydrometric areas (`HA_NUM`), looked up via `CATCHMENT_LOOKUP_DICT` in `config.py`.
+- Step 2 calculates soil saturation and Fu with two formulas, named by suffix: `_v4` (soil water / 1000 / porosity, the uncorrected
+  formula of the V4 flood model inputs) and `_v5` (also divided by the 0.225 m layer depth, the corrected formula of the V5 reruns; often
+  above 1, clipped). Old step 2 files call them `_old` / `_new`; `SOIL_FORMULA_RENAMES` in `config.py` renames them in step 8 and
+  `load_events()`. To explain V4 floods, use `_v4` columns or the raw `rainpeak_sm_day_before_onset`; never mix the two formulas.
 - Flood thresholds are 10 cm and 30 cm; the common response variable is `rainpeak_10cm_area` or the derived
   `prop_floodable_area_flooded`. `rainpeak_*` columns describe the cell with the event's peak rainfall; `floodpeak_*`
   columns describe the cell with the most flooding — an alternative framing not used at present, kept in case.

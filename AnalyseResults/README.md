@@ -48,6 +48,7 @@ Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (
 | `CompareTemporalLoadingMetrics` | How D50, peak position and % of rain before the peak relate |
 | `TestSpatialExtentVariables` | Whether storm-footprint predictors improve the random forest |
 | `TestingDifferentKindsofEvents` | Gaps between events, event classes and their trends |
+| `CompareModelVersions` | Flood model V4 against V5 (soil-moisture fix) for the 3 rerun catchments: change in flooding, its relation to soil wetness, and the rainfall–flood relationship in each version |
 
 ## shared/
 

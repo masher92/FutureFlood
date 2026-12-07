@@ -31,7 +31,7 @@ def prep_for_modelling (fp, remove_events_with_zero_flooding):
                    #  "start_month",
                      "max_precip_from_csv", "event_num", "time_mismatch", "ens",  
         # 'start_idx', 'stop_idx',
-                     "t_local_rebased", "times", "values", "mismatch", 'n_valid', 'pct_over1', 'pct_under0',
+                     "t_local_rebased", "times", "values", "mismatch", 'n_valid', 'pct_over1_v5', 'pct_under0_v5',
                     # "10cm_volume", "30cm_area", "30cm_volume", "10cm_area", 
                     'mean_sm_3_before_event', 'mean_sm_4_before_event', 'mean_sm_5_before_event', 'neighbourhood_flood_10_area',
                      'neighbourhood_flood_10_vol', 'neighbourhood_flood_30_area', 'neighbourhood_flood_30_vol',
@@ -74,7 +74,7 @@ def create_temporal_subset(df, filter_before_or_after, filter_year):
 PREDICTOR_SETS = {
     "rainfall": ['rainpeak_peak_value', 'rainpeak_total_precip'],
     # Does the soil add to the rainfall? Its state at the event, or its fixed properties (compare them in notebook 4, section 3b)
-    "rainfall_soil_state": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fu_at_peak_old', 'sat_at_peak_new', 'rainpeak_sm_day_before_onset'],
+    "rainfall_soil_state": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fu_at_peak_v4', 'sat_at_peak_v5', 'rainpeak_sm_day_before_onset'],
     "rainfall_soil_capacity": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fumax_at_peak', 'hc_at_peak'],
     "full": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset',
              'peak_position_ratio', 'd50', 'gini', 'time_based_std', 'dry_ratio', 'max_quartile_index',

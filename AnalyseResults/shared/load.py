@@ -2,7 +2,7 @@ import os, sys
 import numpy as np
 import pandas as pd
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../ProcessEvents'))  # find config.py from any working directory
-from config import FINAL_TABLE
+from config import FINAL_TABLE, SOIL_FORMULA_RENAMES
 from spatial import add_geometries
 
 # ── Shared definitions: change here, not in notebooks ─────────────────────────────
@@ -52,6 +52,9 @@ def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, ep
     epochs=True keeps only the EPOCHS hydrological years and adds 'epoch'; periods=True adds 'period' (PERIODS, rows kept);
     bins/seasons/regions add the standard bins, 'season', and region/catchment from a spatial join."""
     df = pd.read_pickle(fp)
+
+    # Name the step 2 soil columns by their formula (_v4 / _v5); a table built by step 8 has these names already
+    df = df.rename(columns=SOIL_FORMULA_RENAMES)
     df = df[df['rainpeak_peak_value'] < MAX_PLAUSIBLE_INTENSITY].copy()
     if remove_zero_flooding: df = df[df['rainpeak_10cm_area'] > MIN_FLOODED_AREA]
     if flood_props:

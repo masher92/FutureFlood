@@ -10,6 +10,15 @@ MOLLY_DIR_FF    = "/scratch/hydro4/users/kv25483/FutureFlood/"
 DATA_DIR        = MOLLY_DIR_FF + "Data/"
 OUT_DIR         = DATA_DIR + EVENT_DETAILS_VERSION + "/"                 # event tables (steps 1-8)
 FLOOD_ROOT      = DATA_DIR + "PluvialResults/" + FLOOD_RESULTS_VERSION + "/"  # flood results on 5km grid
+V5_STEP1_DIR    = DATA_DIR + "EventDetails_v5_step1/"                  # step 1 run on the V5 flood results (catchments 23, 40, 105; Ens 01)
+
+# Step 2 calculates soil saturation and Fu with two formulas. "v4": soil water / 1000 / porosity (the uncorrected formula of the V4 flood
+# model inputs). "v5": also divided by the 0.225 m layer depth (the corrected formula of the V5 reruns). Old step 2 files name them _old / _new
+# (and leave some V4 / V5 columns without a suffix); step 8 and load_events() rename them with this map.
+SOIL_FORMULA_RENAMES = {"sat_at_peak_new": "sat_at_peak_v5", "sat_at_peak_old": "sat_at_peak_v4", "fu_at_peak_new": "fu_at_peak_v5", "fu_at_peak_old": "fu_at_peak_v4",
+                        "fu_mean_m_new": "fu_mean_m_v5", "fu_min_m_new": "fu_min_m_v5", "fu_max_m_new": "fu_max_m_v5",
+                        "fu_mean_m": "fu_mean_m_v4", "fu_min_m": "fu_min_m_v4", "fu_max_m": "fu_max_m_v4",
+                        "sat_max": "sat_max_v5", "sat_min": "sat_min_v5", "pct_over1": "pct_over1_v5", "pct_under0": "pct_under0_v5"}
 FINAL_TABLE     = OUT_DIR + "all_catchments_final.pkl"                   # the table analysis should read
 CLUSTER_MAP     = OUT_DIR + "5km_cluster.pkl"                            # 5 km landscape clusters (step 6): one row per cell
 SOIL_STATIC_DIR = DATA_DIR + "SoilStaticVariables/"

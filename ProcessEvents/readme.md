@@ -40,6 +40,17 @@ All outputs are written under `Data/EventDetails_v4/`.
 | 7 | `7.AddClusters` | Cluster label of each event's peak rainfall cell. Saves an add-on table only. | `event_clusters.pkl` |
 | 8 | `8.BuildFinalTable` | Joins every add-on table onto `all_catchments_with_topo.pkl`, checking that no events are added or dropped. | **`all_catchments_final.pkl`** |
 
+### Open question: soil saturation above 1 (step 2)
+
+Step 2 calculates saturation = soil water / 1000 / 0.225 m / effective porosity. In 86% of events some 30 m pixels are above 1
+(median 5% of a catchment's pixels). Step 2 clips these to 1, so `sat_at_peak_v5` and `fu_at_peak_v5` contain clipped values
+(10.5% of events have `sat_at_peak_v5` = 1). It saves the size of the problem before clipping: `pct_over1_v5`, `sat_max_v5`, `sat_min_v5`.
+
+The check is in `ProcessSoilData/CheckSaturationAboveOne`. First result: the values are already above 1 at 5 km, so the resampling
+to 30 m is not the main cause. A deeper layer removes most of it (cells above 1 on an average day: 30% at 0.225 m, 3.5% at 0.3 m,
+0.3% at 0.4 m). Either the UKCP layer is deeper than 0.225 m, or our porosity is lower than the UKCP model's soil properties in places.
+Next: check the layer depth in the UKCP documentation. The V5 flood runs (catchments 23, 40, 105) use the same capped saturation. Not yet decided.
+
 **`all_catchments_final.pkl` is the table the analysis notebooks should read.**
 
 ### Add-on tables

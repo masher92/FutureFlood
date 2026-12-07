@@ -189,20 +189,20 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
             #################################################################################        
 
             with np.errstate(divide="ignore", invalid="ignore"):
-                vol_sm_raw_new = ((grav_30m_array / 1000.0) / 0.225) / porosity_data
-                vol_sm_raw_old = ((grav_30m_array / 1000.0)) / porosity_data
+                vol_sm_raw_v5 = ((grav_30m_array / 1000.0) / 0.225) / porosity_data
+                vol_sm_raw_v4 = ((grav_30m_array / 1000.0)) / porosity_data
 
-            valid = ~dem_mask_bool & np.isfinite(vol_sm_raw_new)
+            valid = ~dem_mask_bool & np.isfinite(vol_sm_raw_v5)
             n_valid = int(valid.sum())
-            n_over1 = int((vol_sm_raw_new[valid] > 1).sum()) if n_valid else 0
-            n_under0 = int((vol_sm_raw_new[valid] < 0).sum()) if n_valid else 0
+            n_over1 = int((vol_sm_raw_v5[valid] > 1).sum()) if n_valid else 0
+            n_under0 = int((vol_sm_raw_v5[valid] < 0).sum()) if n_valid else 0
 
             # Clip between 0 and 1??
-            #vol_sm_raw_new = np.round(vol_sm_raw_new, 2)
-            #vol_sm_raw_old = np.round(vol_sm_raw_old, 2)
+            #vol_sm_raw_v5 = np.round(vol_sm_raw_v5, 2)
+            #vol_sm_raw_v4 = np.round(vol_sm_raw_v4, 2)
 
-            vol_sm_clipped_new = np.clip(vol_sm_raw_new, 0, 1)
-            vol_sm_clipped_old = np.clip(vol_sm_raw_old, 0, 1)
+            vol_sm_clipped_v5 = np.clip(vol_sm_raw_v5, 0, 1)
+            vol_sm_clipped_v4 = np.clip(vol_sm_raw_v4, 0, 1)
             #print(np.nanmax(vol_sm_raw))
             #print(np.nanmax(vol_sm_clipped))
 
@@ -211,53 +211,53 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
             #################################################################################        
             # --- Fu / IMD (m): remaining storage capacity of the upper zone ---
             with np.errstate(divide="ignore", invalid="ignore"):
-                Fu_m_new = lu_data * porosity_data * (1 - vol_sm_clipped_new)
-            Fu_m_new[dem_mask_bool] = np.nan
+                Fu_m_v5 = lu_data * porosity_data * (1 - vol_sm_clipped_v5)
+            Fu_m_v5[dem_mask_bool] = np.nan
 
             with np.errstate(divide="ignore", invalid="ignore"):
-                Fu_m_old = lu_data * porosity_data * (1 - vol_sm_clipped_old)
-            Fu_m_old[dem_mask_bool] = np.nan
+                Fu_m_v4 = lu_data * porosity_data * (1 - vol_sm_clipped_v4)
+            Fu_m_v4[dem_mask_bool] = np.nan
 
             #################################################################################
             #  Re-aggregate Fu and soil saturation to 5km
             #################################################################################    
             # make sure masked-out pixels are NaN (not -9999) before averaging
-            vol_sm_for_agg_new = vol_sm_clipped_new.astype(np.float32).copy()
-            vol_sm_for_agg_new[dem_mask_bool] = np.nan
-            vol_sm_for_agg_old = vol_sm_clipped_old.astype(np.float32).copy()
-            vol_sm_for_agg_old[dem_mask_bool] = np.nan
+            vol_sm_for_agg_v5 = vol_sm_clipped_v5.astype(np.float32).copy()
+            vol_sm_for_agg_v5[dem_mask_bool] = np.nan
+            vol_sm_for_agg_v4 = vol_sm_clipped_v4.astype(np.float32).copy()
+            vol_sm_for_agg_v4[dem_mask_bool] = np.nan
             # Fu_m already has NaN in masked areas from before
 
-            saturation_5km_new = aggregate_to_coarse_grid(vol_sm_for_agg_new, dem_info, grav_clipped)
-            saturation_5km_da_new = grav_clipped.copy(data=saturation_5km_new.reshape(np.squeeze(grav_clipped.values).shape))
-            saturation_5km_da_new.name = "se_mean_5km_new"
+            saturation_5km_v5 = aggregate_to_coarse_grid(vol_sm_for_agg_v5, dem_info, grav_clipped)
+            saturation_5km_da_v5 = grav_clipped.copy(data=saturation_5km_v5.reshape(np.squeeze(grav_clipped.values).shape))
+            saturation_5km_da_v5.name = "se_mean_5km_v5"
 
-            saturation_5km_old = aggregate_to_coarse_grid(vol_sm_for_agg_old, dem_info, grav_clipped)
-            saturation_5km_da_old = grav_clipped.copy(data=saturation_5km_old.reshape(np.squeeze(grav_clipped.values).shape))
-            saturation_5km_da_old.name = "se_mean_5km_old"
+            saturation_5km_v4 = aggregate_to_coarse_grid(vol_sm_for_agg_v4, dem_info, grav_clipped)
+            saturation_5km_da_v4 = grav_clipped.copy(data=saturation_5km_v4.reshape(np.squeeze(grav_clipped.values).shape))
+            saturation_5km_da_v4.name = "se_mean_5km_v4"
 
-            fu_5km_new = aggregate_to_coarse_grid(Fu_m_new, dem_info, grav_clipped)
-            fu_5km_da_new = grav_clipped.copy(data=fu_5km_new.reshape(np.squeeze(grav_clipped.values).shape))
-            fu_5km_da_new.name = "fu_mean_5km_new"    
+            fu_5km_v5 = aggregate_to_coarse_grid(Fu_m_v5, dem_info, grav_clipped)
+            fu_5km_da_v5 = grav_clipped.copy(data=fu_5km_v5.reshape(np.squeeze(grav_clipped.values).shape))
+            fu_5km_da_v5.name = "fu_mean_5km_v5"    
 
-            fu_5km_old = aggregate_to_coarse_grid(Fu_m_old, dem_info, grav_clipped)
-            fu_5km_da_old = grav_clipped.copy(data=fu_5km_old.reshape(np.squeeze(grav_clipped.values).shape))
-            fu_5km_da_old.name = "fu_mean_5km_old"                    
+            fu_5km_v4 = aggregate_to_coarse_grid(Fu_m_v4, dem_info, grav_clipped)
+            fu_5km_da_v4 = grav_clipped.copy(data=fu_5km_v4.reshape(np.squeeze(grav_clipped.values).shape))
+            fu_5km_da_v4.name = "fu_mean_5km_v4"                    
 
-            #print(f"Mean Se at 5km: {np.nanmean(saturation_5km_new):.3f}")
+            #print(f"Mean Se at 5km: {np.nanmean(saturation_5km_v5):.3f}")
             #print(f"Mean Fu at 5km: {np.nanmean(fu_5km):.3f} m")       
 
             #################################################################################
             #  Find values at peak
             #################################################################################            
 
-            saturation_at_peak_new = saturation_5km_new[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
-            saturation_at_peak_old = saturation_5km_old[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
-            if saturation_at_peak_new/saturation_at_peak_old > 4.444445:
+            saturation_at_peak_v5 = saturation_5km_v5[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
+            saturation_at_peak_v4 = saturation_5km_v4[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
+            if saturation_at_peak_v5/saturation_at_peak_v4 > 4.444445:
                 print("HELP!!!")
 
-            fu_at_peak_new = fu_5km_new[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
-            fu_at_peak_old = fu_5km_old[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
+            fu_at_peak_v5 = fu_5km_v5[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
+            fu_at_peak_v4 = fu_5km_v4[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]
 
             # Static variab;es
             lu_at_peak = lu_5km[row["rainpeak_y_idx"], row["rainpeak_x_idx"]]   
@@ -266,7 +266,7 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
 
             if math.isnan(lu_at_peak):
                 print("lu-at-peak is nan")
-            if math.isnan(fu_at_peak_new):
+            if math.isnan(fu_at_peak_v5):
                 print("fu-at-peak is nan")
 
                 print(ENSEMBLE, "grav_clipped shape:", np.squeeze(grav_clipped.values).shape)
@@ -331,24 +331,24 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
                        "ens_num": ENSEMBLE_STR, 
                 "date": f"{year}-{month:02d}-{day:02d}",
                 "n_valid": n_valid,
-                "pct_over1": 100 * n_over1 / n_valid if n_valid else np.nan,
-                "pct_under0": 100 * n_under0 / n_valid if n_valid else np.nan,
+                "pct_over1_v5": 100 * n_over1 / n_valid if n_valid else np.nan,
+                "pct_under0_v5": 100 * n_under0 / n_valid if n_valid else np.nan,
 
-                "sat_max": float(np.nanmax(vol_sm_raw_new[valid])) if n_valid else np.nan,
-                "sat_min": float(np.nanmin(vol_sm_raw_new[valid])) if n_valid else np.nan,
+                "sat_max_v5": float(np.nanmax(vol_sm_raw_v5[valid])) if n_valid else np.nan,
+                "sat_min_v5": float(np.nanmin(vol_sm_raw_v5[valid])) if n_valid else np.nan,
 
-                "fu_mean_m_new": float(np.nanmean(Fu_m_new)),
-                "fu_min_m_new": float(np.nanmin(Fu_m_new)),
-                "fu_max_m_new": float(np.nanmax(Fu_m_new)),
+                "fu_mean_m_v5": float(np.nanmean(Fu_m_v5)),
+                "fu_min_m_v5": float(np.nanmin(Fu_m_v5)),
+                "fu_max_m_v5": float(np.nanmax(Fu_m_v5)),
 
-                "fu_mean_m": float(np.nanmean(Fu_m_old)),
-                "fu_min_m": float(np.nanmin(Fu_m_old)),
-                "fu_max_m": float(np.nanmax(Fu_m_old)),
+                "fu_mean_m_v4": float(np.nanmean(Fu_m_v4)),
+                "fu_min_m_v4": float(np.nanmin(Fu_m_v4)),
+                "fu_max_m_v4": float(np.nanmax(Fu_m_v4)),
 
-                "sat_at_peak_new": float(saturation_at_peak_new),
-                "sat_at_peak_old": float(saturation_at_peak_old),
-                "fu_at_peak_new": f"{float(fu_at_peak_new):f}",
-                "fu_at_peak_old": f"{float(fu_at_peak_old):f}",
+                "sat_at_peak_v5": float(saturation_at_peak_v5),
+                "sat_at_peak_v4": float(saturation_at_peak_v4),
+                "fu_at_peak_v5": f"{float(fu_at_peak_v5):f}",
+                "fu_at_peak_v4": f"{float(fu_at_peak_v4):f}",
                 "fumax_at_peak": f"{float(fumax_at_peak):f}",
                 "lu_at_peak": f"{float(lu_at_peak):f}",
                 "hc_at_peak": float(hc_at_peak),
@@ -356,11 +356,11 @@ for TARGET_HA in list(CATCHMENT_LOOKUP_DICT.keys()):
             results.append(summary)
             results_total.append(summary)
         #     print(f"\n--- Event {event_num} ({summary['date']}) ---")
-        #     print(f"  Se: over1={n_over1} ({summary['pct_over1']:.2f}%), "
-        #           f"under0={n_under0} ({summary['pct_under0']:.2f}%), "
+        #     print(f"  Se: over1={n_over1} ({summary['pct_over1_v5']:.2f}%), "
+        #           f"under0={n_under0} ({summary['pct_under0_v5']:.2f}%), "
         #           f"max={summary['se_max']:.3f}")
-        #     print(f"  Fu (m): mean={summary['fu_mean_m']:.3f}, "
-        #           f"range=({summary['fu_min_m']:.3f}, {summary['fu_max_m']:.3f})")
+        #     print(f"  Fu (m): mean={summary['fu_mean_m_v4']:.3f}, "
+        #           f"range=({summary['fu_min_m_v4']:.3f}, {summary['fu_max_m_v4']:.3f})")
 
             # print(round(summary['hc_at_peak'],4),round(row['hc_at_peak'],4) )
 #                 if not np.isclose(summary['hc_at_peak'], row['hc_at_peak'], atol=0.1):
