@@ -314,3 +314,21 @@ def plot_ecdf(df, col, by, groups, colours, xlabel=None, name=str, ncols=7):
     fig.supxlabel(xlabel or col); fig.supylabel("Cumulative share of events")
     fig.legend(handles=[Line2D([0], [0], color="k", **st, label=ep) for ep, st in EPOCH_STYLES.items()], loc="upper right", frameon=False)
     plt.tight_layout(); plt.show()
+
+
+# ----------------------------------------------------------------
+# Forest plot of the slopes of stats.group_slopes: absolute and relative effect side by side
+# ----------------------------------------------------------------
+
+def plot_group_slopes(absolute, relative, colours=None, xlabels=("Absolute effect", "% more flooding"), title=None):
+    """Two panels with the slope and 95% interval of each group. colours: one colour per row (default dark grey)."""
+    colours = colours or ["#333333"] * len(absolute)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.45 * len(absolute) + 1.8), sharey=True)
+    for ax, t, xl, panel in zip(axes, (absolute, relative), xlabels, ("Absolute effect", "Relative effect")):
+        for i, (lab, r) in enumerate(t.iterrows()):
+            ax.plot([r.lo, r.hi], [i, i], color=colours[i], lw=2.5); ax.scatter(r.slope, i, s=60, color=colours[i], zorder=3)
+        ax.axvline(0, c="k", lw=0.8); ax.set_xlabel(xl); ax.set_title(panel)
+    axes[0].set_yticks(range(len(absolute))); axes[0].set_yticklabels(absolute.index); axes[0].invert_yaxis()
+    if title: fig.suptitle(title, y=1.02)
+    plt.tight_layout()
+    return fig

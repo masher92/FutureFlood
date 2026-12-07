@@ -35,7 +35,7 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 | `2. SelectPredictors` | Choose the predictors by cross-validated R² |
 | `3. TuneModel` | Tune the random forest on training events; saves the tuned settings |
 | `4. EvaluateAndExplain` | Score, compare predictor sets (3b), SHAP and permutation importance. **Report section 5** (cross-validated) |
-| `4b. EvaluateAndExplainByCluster` | The same for each landscape cluster; section 6: storm timing with the model |
+| `4b. EvaluateAndExplainByCluster` | Does flooding respond differently to rainfall in different clusters? R² per cluster, model response curves per cluster (main result), a test of equal intensity slopes, and storm timing with the model (section 4) |
 | `5. FinalModel_PredictFuture` | Train on 1991–2020, save the model, predict 2051–2080 |
 
 Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (`"tuned"` / `"fast"`), `CV` (`"block"` by default).

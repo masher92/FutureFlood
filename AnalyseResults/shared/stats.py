@@ -130,3 +130,38 @@ def coupling(df, keys, x, y, extra=(), min_n=20):
         for e in extra: row[f"r2_plus_{e}"] = r2_ols(np.column_stack([xv, d[e].to_numpy(float)]), yv)
         rows.append(row)
     return pd.DataFrame(rows).set_index(keys)
+
+
+# ----------------------------------------------------------------
+# One slope per group, with a test that all groups have the same slope
+# ----------------------------------------------------------------
+
+def group_slopes(df, var, outcome, by, controls, step=1.0, groups=None, name=str, block=50_000, log_offset=None):
+    """Slope of `outcome` on `var` (per `step` units of var) in each group of `by`, from one OLS model for all events.
+
+    Each group has its own intercept, its own effect of the `controls` (and their squares) and its own slope. The errors are
+    clustered by `block` x `block` m squares of the peak cell, because nearby events are not independent.
+    log_offset: if given, the model is of log(outcome + log_offset) and the slopes are returned as % change per step (relative
+    effect); otherwise they are in the units of outcome (absolute effect).
+    groups: the groups to report, in order (default: all, sorted); name: their labels.
+    Returns (DataFrame with slope, lo, hi (95% interval) per group, Wald test that all slopes are equal).
+    """
+    import statsmodels.formula.api as smf
+    groups = sorted(df[by].dropna().unique()) if groups is None else list(groups)
+    sq = lambda c: (d[c] // block).astype(int).astype(str)
+    d = df.dropna(subset=[var, outcome] + list(controls))
+    d = d[d[by].isin(groups)].assign(grp=lambda x: x[by].map(name), s=lambda x: x[var] / step)
+    d = d.assign(blk=sq("rainpeak_x_coord") + "_" + sq("rainpeak_y_coord"), y=np.log(d[outcome] + log_offset) if log_offset else d[outcome])
+
+    # Separate controls for each group, then one slope per group
+    ctrl = "C(grp) * (" + " + ".join(list(controls) + [f"I({c}**2)" for c in controls]) + ")"
+    fit = smf.ols(f"y ~ {ctrl} + C(grp):s", d).fit(cov_type="cluster", cov_kwds={"groups": d.blk})
+    labels = [name(g) for g in groups]
+    names = [f"C(grp)[{l}]:s" for l in labels]; ci = fit.conf_int().loc[names]
+
+    # Wald test: slope of the first group minus each other group's slope, all zero
+    R = np.zeros((len(names) - 1, len(fit.params))); idx = [fit.params.index.get_loc(n) for n in names]
+    for k in range(1, len(idx)): R[k - 1, idx[0]], R[k - 1, idx[k]] = 1, -1
+    out = pd.DataFrame({"slope": fit.params[names].values, "lo": ci[0].values, "hi": ci[1].values}, index=labels)
+    if log_offset: out = 100 * (np.exp(out) - 1)
+    return out, fit.wald_test(R, scalar=True)

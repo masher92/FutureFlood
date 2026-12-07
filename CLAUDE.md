@@ -57,8 +57,10 @@ Stages:
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
    names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
-   workflow: 1 compare models and predictor sets → 2 select predictors (by cross-validated R², not SHAP) → 3 tune → 4/4b evaluate and
-   explain (score, SHAP, permutation importance, by cluster; report the cross-validated section 5 of notebook 4) → 5 final model: train on
+   workflow: 1 compare models and predictor sets → 2 select predictors (by cross-validated R², not SHAP) → 3 tune → 4 evaluate and
+   explain (score, SHAP, permutation importance; report the cross-validated section 5) → 4b does the response to rainfall differ
+   between clusters (response curves of the fold models, a test of equal slopes; not SHAP importance per cluster, which the cluster
+   definition biases) → 5 final model: train on
    1991–2020, save in `Data/Models/`, predict 2051–2080. `load_evaluation_data(fp, subset, epoch)` loads either epoch. Helpers are in `PrepDataFunctions.py`
    and `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
    `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
