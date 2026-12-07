@@ -70,12 +70,9 @@ interruption. If a run stops part-way through a catchment, delete that catchment
 
 ---
 
-## Other notebooks in this folder
+## Archived notebooks
 
-| Notebook / folder | Purpose |
-|---|---|
-| `X.ProcessingCatchments-v5` | v5 variant of step 1 (adds antecedent rainfall), writes to `EventDetails_v5/` |
-| `X-ProcessingCatchents-FlippedOrder` | Checks whether the max-area and max-volume flood cells coincide |
-| `X.CheckPlottingSoilVars` | Visual checks of soil saturation fields |
-| `FixingMessUp` | One-off repair of the (now retired) `_new_Nov.pkl` step-1 outputs with broadcast scalar values |
-| `HighValuesCheck/` | Investigates very high rainfall values (bias-corrected vs raw, daily cross-check) |
+One-off checks and trial versions of the steps are in `Old/ProcessEvents/`: `X.ProcessingCatchments-v5` (replaced by the version
+switches in `config.py`), `X-ProcessingCatchents-FlippedOrder` (do the max-area and max-volume flood cells coincide?),
+`X.CheckPlottingSoilVars` (plots of soil saturation), `FixingMessUp` (repair of the retired `_new_Nov.pkl` files) and
+`HighValuesCheck/` (very high rainfall values; its 130 mm/hr limit is now `MAX_PLAUSIBLE_INTENSITY` in `load_events()`).

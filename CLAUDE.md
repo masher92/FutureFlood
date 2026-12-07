@@ -43,7 +43,8 @@ Stages:
    - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
    - Full step table: `ProcessEvents/readme.md`.
 3. **Analyse** — `AnalyseResults/` is grouped by research question (`AnalyseResults/README.md` lists each notebook, its question and
-   main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; seasonality), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
+   main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; `SoilMoistureAllDays`: soil moisture
+   on every day by Ks class, from the daily grids, cached in `Data/SoilInfo/`; seasonality), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
    bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
    `StormTimingEffect`: the timing question without the model, for all events or for each group of `BY` (e.g. cluster); `RainfallFloodCoupling`: rainfall–flood correlation per place,
    at the `SCALE` set, its change between the epochs, and the critical rainfall duration), `3_FutureRisk/` (`FutureFloodRiskSpatialVariation`: change maps;
@@ -78,8 +79,9 @@ Stages:
    `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
-`Old/`, `CheckingStrangeResults/`, `AnalyseResults/Diagnostics/`, `ProcessEvents/HighValuesCheck/`,
-`X.*` notebooks and `*-Copy1` notebooks are exploratory, superseded or diagnostic.
+`Old/` holds superseded and one-off notebooks, mirroring their original folders; `AnalyseResults/Diagnostics/` holds checks.
+`ProcessSoilData/` has the soil-parameter notebook and its module `SoilFunctions.py`, the Ks maps (`PlotHCSpatially`) and the
+saturation check (`CheckSaturationAboveOne`). Presentations are in `Presentations/`.
 
 ## Communication
 

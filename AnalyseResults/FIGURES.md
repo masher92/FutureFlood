@@ -3,7 +3,7 @@
 Where each important figure comes from. Find the figure here, open the notebook at the section given, and set the settings.
 Add a line when a figure goes into a paper or a presentation.
 
-## Presentation: `S05_05_Asher_DecouplingRainfall.pptx` (in `Scripts/`)
+## Presentation: `S05_05_Asher_DecouplingRainfall.pptx` (in `Scripts/Presentations/`)
 
 | Slides | Figure | Notebook → section | Settings / notes |
 |---|---|---|---|

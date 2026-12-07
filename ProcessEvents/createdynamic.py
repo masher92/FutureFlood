@@ -12,7 +12,6 @@ from shapely.geometry import box
 import math
 import sys
 
-print("hellO")
 
 # --------------------------
 # Configuration — edit these
@@ -20,9 +19,8 @@ print("hellO")
 CRS_TARGET = "EPSG:27700"
 
 
-sys.path.insert(1, '../')
-from functions import filter_closer_to_catchment_xr_bounds
-from helper_functions import *
+from HelperFunctions import (extract_ha_num, load_soil_grids, filter_closer_to_catchment_xr_bounds, aggregate_to_coarse_grid,
+                             find_matching_netcdf, resample_to_30m_array)
 
 
 from config import CATCHMENT_LOOKUP_DICT, ENSEMBLE_MEMBERS, CATCHMENTS, OUT_DIR, DEM_DIR, SOIL_TEXTURE_DIR, POROSITY_CSV, SM_ROOT, RAINFALL_CSV_DIR, RAWLS_LOOKUP_FP
