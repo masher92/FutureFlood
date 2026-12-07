@@ -73,8 +73,9 @@ def create_temporal_subset(df, filter_before_or_after, filter_year):
 # Predictor sets to toggle between (PREDICTORS setting) and compare: rainfall magnitude only vs everything
 PREDICTOR_SETS = {
     "rainfall": ['rainpeak_peak_value', 'rainpeak_total_precip'],
-    # Does the soil add to the rainfall? Its state at the event, or its fixed properties (compare them in notebook 4, section 3b)
-    "rainfall_soil_state": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fu_at_peak_v4', 'sat_at_peak_v5', 'rainpeak_sm_day_before_onset'],
+    # Does the soil add to the rainfall? Its state at the event, or its fixed properties (compare them in notebook 4, section 3b).
+    # The state uses the _v4 formula, because the floods come from the V4 model, whose initial soil used that formula.
+    "rainfall_soil_state": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fu_at_peak_v4', 'sat_at_peak_v4', 'rainpeak_sm_day_before_onset'],
     "rainfall_soil_capacity": ['rainpeak_peak_value', 'rainpeak_total_precip', 'fumax_at_peak', 'hc_at_peak'],
     "full": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset',
              'peak_position_ratio', 'd50', 'gini', 'time_based_std', 'dry_ratio', 'max_quartile_index',
