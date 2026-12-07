@@ -8,19 +8,6 @@ from matplotlib.lines import Line2D
 from matplotlib.cm import ScalarMappable
 from scipy.stats import linregress
 
-# ── Time series ──────────────────────────────────────────────────────────────────
-def make_subplot(axs, variable, y_label, title, trend_rounding, trend_unit, legend=True, legend_fontsize=14):
-    """Annual series (index = year) with 10-year rolling mean and linear trend."""
-    slope, intercept, r_value, p_value, std_err = linregress(variable.index, variable.values)
-    trend = intercept + slope * variable.index
-    p_value = '<0.05' if p_value < 0.05 else f"{p_value:.2f}"
-    rolling_variable = variable.rolling(window=10, center=True, min_periods=5).mean()
-    axs.plot(variable.index, variable.values, marker="o", label="Annual mean", linewidth=3, markersize=3, color='royalblue')
-    axs.plot(rolling_variable.index, rolling_variable.values, label="10 year rolling mean", linewidth=3, color='darkorange')
-    axs.plot(variable.index, trend, linestyle="--", label=f"Trend ({round(slope, trend_rounding)} {trend_unit}, \n p={p_value})", color="green")
-    axs.set_ylabel(y_label, fontsize=20); axs.set_title(title, fontsize=20)
-    if legend: axs.legend(fontsize=legend_fontsize)
-    axs.tick_params(axis='both', which='major', labelsize=12)
 
 def make_plots(variable, df, axs, row_num, region):
     """Annual event count (variable='count') or annual mean of a column, with 5-year rolling mean and trend."""
@@ -33,37 +20,7 @@ def make_plots(variable, df, axs, row_num, region):
     axs[row_num].plot(annual.index, trend, linestyle="--", linewidth=3, color='green', label=f"Trend: {slope:+.2f} events/yr, \n p={p_value:.3f}")
     axs[row_num].set_ylabel(region, fontsize=15); axs[row_num].grid(alpha=0.2); axs[row_num].legend()
 
-def plot_all_with_regions(rainfall_events_all_df, variable, title, regions):
-    """make_plots for all of GB (top row) and then each region."""
-    fig = plt.figure(figsize=(13, 12))
-    gs = fig.add_gridspec(1 + int(np.ceil(13 / 4)), 4)
-    make_plots(variable, rainfall_events_all_df, [fig.add_subplot(gs[0, :])], 0, "All")
-    for row_num, region in enumerate(regions):
-        ax = fig.add_subplot(gs[row_num // 4 + 1, row_num % 4])
-        make_plots(variable, rainfall_events_all_df[rainfall_events_all_df["geo_region"] == region], [ax], 0, region)
-    fig.suptitle(title); fig.tight_layout()
 
-# ── Maps / spatial change ────────────────────────────────────────────────────────
-def make_spatial_change_plot(summary_gdf, variable, title, unit, timeperiod1, timeperiod2, cmap="YlOrRd", show_change=True,
-                             title_size=15, cbar_label_size=None, cbar_tick_size=None, shrink=0.7):
-    """Maps of {variable}_{timeperiod1} and {variable}_{timeperiod2} on a shared colour scale, plus their difference (show_change).
-    Colour-bar font sizes default to matplotlib's own."""
-    var1, var2, change = f"{variable}_{timeperiod1}", f"{variable}_{timeperiod2}", f"{variable}_change"
-    fig, axes = plt.subplots(1, 3 if show_change else 2, figsize=(15 if show_change else 10, 6))
-    vmin, vmax = min(summary_gdf[var1].min(), summary_gdf[var2].min()), max(summary_gdf[var1].max(), summary_gdf[var2].max())
-    def style(ax, ttl):
-        ax.set_title(ttl, fontsize=title_size); ax.set_axis_off(); cb = fig.axes[-1]
-        if cbar_tick_size: cb.tick_params(labelsize=cbar_tick_size)
-        if cbar_label_size: cb.yaxis.label.set_size(cbar_label_size)
-    for ax, var, period in zip(axes, [var1, var2], [timeperiod1, timeperiod2]):
-        summary_gdf.plot(column=var, ax=ax, cmap=cmap, edgecolor="black", linewidth=0.5, legend=True, vmin=vmin, vmax=vmax, legend_kwds={"shrink": shrink, "label": unit})
-        style(ax, f"{title}\n{period}")
-    if show_change:
-        summary_gdf[change] = summary_gdf[var2] - summary_gdf[var1]; lim = summary_gdf[change].abs().max()
-        summary_gdf.plot(column=change, ax=axes[2], cmap="RdBu_r", edgecolor="black", linewidth=0.5, legend=True, vmin=-lim, vmax=lim,
-                         legend_kwds={"shrink": shrink, "label": f"Change in {unit}"})
-        style(axes[2], f"Change\n{timeperiod2} − {timeperiod1}")
-    fig.tight_layout()
 
 # ── Area maps: per-unit statistics (spatial.area_stats) as before | after | change (| % change) ────────────────────
 def block_outline(ax, occ, grid, lw=1.0):
@@ -131,40 +88,7 @@ def section_figure(sections, ncols, figsize, title_size=22, subtitle_size=11, he
         rows += [[fig.add_subplot(gs[r + 1 + i, j]) for j in range(ncols)] for i in range(n_rows)]; r += n_rows + 1
     return fig, iter(rows)
 
-def make_HC_change_plot(summary_HC, variable, title):
-    """2x2 grid of hydraulic-conductivity classes A-D coloured by {variable}, for 1990-2020 and 2050-2080."""
-    fig, axes = plt.subplots(1, 2, figsize=(10, 6))
-    hc_layout = {"A": (0, 0), "B": (0, 1), "C": (1, 0), "D": (1, 1)}
-    columns = [(f"{variable}_1990_2020", "1990–2020"), (f"{variable}_2050_2080", "2050–2080")]
-    cmap = plt.cm.YlOrRd
-    for ax, (column, period) in zip(axes, columns):
-        norm = Normalize(vmin=summary_HC[column].min(), vmax=summary_HC[column].max())  # own colour scale per period
-        for _, row in summary_HC.iterrows():
-            hc = row["HC_status"]
-            if hc not in hc_layout: continue
-            r, c = hc_layout[hc]; x, y = c, 1 - r
-            ax.add_patch(plt.Rectangle((x, y), 1, 1, facecolor=cmap(norm(row[column])), edgecolor="black", linewidth=1.5))
-            ax.text(x + 0.5, y + 0.5, hc, ha="center", va="center", fontsize=22, fontweight="bold")
-        ax.set_xlim(0, 2); ax.set_ylim(0, 2); ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
-        ax.set_title(f"{title}\n{period}", fontsize=18)
-        sm = ScalarMappable(norm=norm, cmap=cmap); sm.set_array([])
-        fig.colorbar(sm, ax=ax, fraction=0.046, pad=0.04).ax.tick_params(labelsize=12)
-    fig.tight_layout()
-    return fig, axes
 
-# ── Flooding by intensity ────────────────────────────────────────────────────────
-def plot_depth_by_intensity_for_timeslices(df, region_order=None):
-    """Mean 10 cm flooded area per intensity bin, one panel per region, one line per period."""
-    region_order = sorted(df["geo_region"].dropna().unique()) if region_order is None else region_order
-    binned = df.groupby(["geo_region", "period", "intensity_bin"], observed=True)["rainpeak_10cm_area"].agg(["mean", "median", "count"]).reset_index()
-    timeperiod_colors = dict(zip(reversed(np.unique(df['period'])), plt.cm.plasma(np.linspace(0, 1, 3))))
-    fig, axes = plt.subplots(5, 3, figsize=(12, 15), sharex=True, sharey=False); axes = axes.flatten()
-    for ax, region in zip(axes, region_order):
-        for period, group in binned[binned["geo_region"] == region].groupby("period", observed=False):
-            ax.plot(group["intensity_bin"].astype(str), group["mean"], marker="o", label=period, color=timeperiod_colors[period])
-        ax.set_ylabel("Mean 10cm area"); ax.set_title(region); ax.legend(); ax.tick_params(labelrotation=45)
-    for j in range(len(region_order), 5 * 3): axes[j].axis("off")
-    fig.suptitle("Changes to Mean per-event flooded area across intensity bins in the future climate"); fig.tight_layout()
 
 # Colour-blind friendly palette of the 7 landscape clusters (Okabe-Ito), as in ProcessEvents/6.ClusterAnalysis: keep the two the same
 CLUSTER_COLOURS = {0: "#0072B2", 1: "#E69F00", 2: "#009E73", 3: "#CC79A7", 4: "#D55E00", 5: "#56B4E9", 6: "#7A7A7A"}
@@ -228,47 +152,7 @@ def plot_trend_forest(ax, trends, by, xbin, x="intensity_bin", label="Trend per 
     ax.axvline(0, color="k", lw=0.8, ls="--"); ax.set_yticks(range(len(sub))); ax.set_yticklabels(sub[by].astype(str))
     ax.set_xlabel(label); ax.set_title(f"Intensity bin {xbin} mm/hr")
 
-def plot_rainfall_exceedance(df, col_to_plot, cluster_col, clusters, cluster_colors, epochs=("1990-2020", "2050-2080"),
-                             mode="annual", exposure_years=None, figsize=None, xlim=None, title=None):
-    """Rainfall intensity exceedance curves by cluster, comparing two epochs.
-    mode='annual': events/year (needs exposure_years = {epoch: ensemble-years}); 'conditional': P(exceed | event)."""
-    if mode not in ["annual", "conditional"]: raise ValueError("mode must be 'annual' or 'conditional'")
-    if mode == "annual" and exposure_years is None: raise ValueError("Provide exposure_years for annual frequency")
-    fig, axes = plt.subplots(1, len(clusters), figsize=figsize or (14, 3), sharey=True); axes = np.atleast_1d(axes)
-    styles = {epochs[0]: ("-", 4, 0.35), epochs[1]: ("--", 1.8, 1)}
-    for ax, (cluster, color) in zip(axes, zip(clusters, cluster_colors)):
-        epoch_vals = {ep: df.loc[(df[cluster_col] == cluster) & (df["epoch"] == ep), col_to_plot].dropna().to_numpy() for ep in epochs}
-        n_baseline, n_future = len(epoch_vals[epochs[0]]), len(epoch_vals[epochs[1]])
-        pct_change = (n_future - n_baseline) / n_baseline * 100 if n_baseline > 0 else np.nan
-        for ep in epochs:
-            vals = epoch_vals[ep]
-            if len(vals) == 0: continue
-            x = np.sort(np.unique(vals))
-            count_exceed = np.array([np.count_nonzero(vals >= threshold) for threshold in x])
-            y = count_exceed / len(vals) if mode == "conditional" else count_exceed / exposure_years[ep]
-            ls, lw, alpha = styles[ep]
-            label = f"{ep} (n={len(vals)})" if ep == epochs[0] else f"{ep} (n={len(vals)}, \n +{(n_future - n_baseline)} or {pct_change:+.0f}%)"
-            ax.plot(x, y, ls=ls, lw=lw, alpha=alpha, color=color, label=label)
-        ax.set_yscale("log"); ax.set_title(f"Cluster {cluster}")
-        ax.legend(fontsize=6.5, loc='upper center', bbox_to_anchor=(0.5, -0.22), ncol=1, frameon=False)
-    fig.supxlabel("Peak rainfall intensity (mm/hr)")
-    fig.supylabel("Probability of exceedance\n(conditional on event > 30 mm/hr)" if mode == "conditional" else "Annual exceedance frequency \n (events/year)")
-    if title is not None: fig.suptitle(title, y=1.05)
-    for ax in axes[len(clusters):]: ax.set_visible(False)
-    plt.tight_layout(); plt.show()
 
-# ── Scatter ──────────────────────────────────────────────────────────────────────
-def plot_with_best_fit_line(results_df, ax, col1, col2, label1, label2, title):
-    """Scatter col1 vs col2 coloured by fu_at_peak_old_mm, with least-squares line and R²."""
-    x, y = results_df[col1], results_df[col2]
-    sc = ax.scatter(x, y, c=results_df["fu_at_peak_old_mm"], cmap='YlGnBu')
-    m, b = np.polyfit(x, y, 1)
-    r2 = 1 - np.sum((y - (m * x + b)) ** 2) / np.sum((y - np.mean(y)) ** 2)
-    x_line = np.linspace(x.min(), x.max(), 100)
-    ax.plot(x_line, m * x_line + b, color='black')
-    ax.text(0.05, 0.95, f'$R^2 = {r2:.2f}$', transform=ax.transAxes, verticalalignment='top')
-    ax.set_xlabel(label1); ax.set_ylabel(label2); ax.set_title(title)
-    return sc
 
 
 # ----------------------------------------------------------------
@@ -320,11 +204,11 @@ def plot_ecdf(df, col, by, groups, colours, xlabel=None, name=str, ncols=7):
 # Forest plot of the slopes of stats.group_slopes: absolute and relative effect side by side
 # ----------------------------------------------------------------
 
-def plot_group_slopes(absolute, relative, colours=None, xlabels=("Absolute effect", "% more flooding"), title=None):
+def plot_group_slopes(absolute, relative, colours=None, xlabels=("Absolute effect", "% more flooding"), title=None, titles=("Absolute effect", "Relative effect")):
     """Two panels with the slope and 95% interval of each group. colours: one colour per row (default dark grey)."""
     colours = colours or ["#333333"] * len(absolute)
     fig, axes = plt.subplots(1, 2, figsize=(11, 0.45 * len(absolute) + 1.8), sharey=True)
-    for ax, t, xl, panel in zip(axes, (absolute, relative), xlabels, ("Absolute effect", "Relative effect")):
+    for ax, t, xl, panel in zip(axes, (absolute, relative), xlabels, titles):
         for i, (lab, r) in enumerate(t.iterrows()):
             ax.plot([r.lo, r.hi], [i, i], color=colours[i], lw=2.5); ax.scatter(r.slope, i, s=60, color=colours[i], zorder=3)
         ax.axvline(0, c="k", lw=0.8); ax.set_xlabel(xl); ax.set_title(panel)

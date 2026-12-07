@@ -9,7 +9,8 @@ Research code (Jupyter notebooks + helper `.py` modules) for the FutureFlood pro
 GB catchments, adding soil, topography and land-cover descriptors, then analysing how flood response and its drivers
 change between 1990–2020 and 2050–2080 (descriptive stats, regressions, random forests with SHAP).
 
-There is no build, lint or test suite. Work is done by running notebooks on the HPC (conda env from `env.yml`:
+There is no build or lint step. `python check_notebooks.py [folders or notebooks]` (in the conda env, from `Scripts/`) runs the
+analysis notebooks in memory with quick settings and lists any that fail; run it after changing shared code. Work is done by running notebooks on the HPC (conda env from `env.yml`:
 `conda env create -f env.yml`). `.ipynb_checkpoints/` and `__pycache__/` are gitignored. Superseded notebooks are
 archived under `Old/`, mirroring their original folder.
 
@@ -56,7 +57,7 @@ Stages:
    `mean_sm_2_before_event` were replaced by `d50` etc. (step 3) and `rainpeak_sm_day_before_onset` (step 1); these are
    not necessarily numerically identical. Likewise `max_precip`, `x_coord`/`y_coord` and `10cm_area` are now
    `rainpeak_peak_value`, `rainpeak_x_coord`/`rainpeak_y_coord` and `rainpeak_10cm_area` (identical values). The old
-   names survive only in notebooks that read the old tables, and in `shared/stats.partial_r2_for_catchment`. `4_RandomForest/` is a numbered
+   names survive only in archived notebooks that read the old tables. `4_RandomForest/` is a numbered
    workflow: 1 compare models and predictor sets → 2 select predictors (by cross-validated R², not SHAP) → 3 tune → 4 evaluate and
    explain (score, SHAP, permutation importance; report the cross-validated section 5) → 4b does the response to rainfall differ
    between clusters (response curves of the fold models, a test of equal slopes; not SHAP importance per cluster, which the cluster
@@ -76,8 +77,7 @@ Stages:
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
    `REGION_ORDER`, `add_places` for cities / ITL2 regions, `group_area_km2`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.area_stats` (one `scale`: `"block"`,
    `"region"` or `"catchment"`; `per="member"` or `"total"` events/yr) with `plotting.change_maps`/`section_figure`
-   (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons), or
-   `stats.regional_change_summary` with `plotting.make_spatial_change_plot` (regions per 1000 km²). Offer a new
+   (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons). Offer a new
    variant as a setting or option, not as a copy of a notebook: `FutureFloodRiskSpatialVariation` switches scale with
    `SCALE`. `AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
    presentation or paper: add a line when a figure is used.
@@ -111,7 +111,8 @@ saturation check (`CheckSaturationAboveOne`). Presentations are in `Presentation
 - Step 2 calculates soil saturation and Fu with two formulas, named by suffix: `_v4` (soil water / 1000 / porosity, the uncorrected
   formula of the V4 flood model inputs) and `_v5` (also divided by the 0.225 m layer depth, the corrected formula of the V5 reruns; often
   above 1, clipped). Old step 2 files call them `_old` / `_new`; `SOIL_FORMULA_RENAMES` in `config.py` renames them in step 8 and
-  `load_events()`. To explain V4 floods, use `_v4` columns or the raw `rainpeak_sm_day_before_onset`; never mix the two formulas.
+  `load_events()`. To explain V4 floods, use `_v4` columns or the raw `rainpeak_sm_day_before_onset`; never mix the two formulas. The paper uses the V4
+  flood results (decided Dec 2026); V5 is only a sensitivity test.
 - Flood thresholds are 10 cm and 30 cm; the common response variable is `rainpeak_10cm_area` or the derived
   `prop_floodable_area_flooded`. `rainpeak_*` columns describe the cell with the event's peak rainfall; `floodpeak_*`
   columns describe the cell with the most flooding — an alternative framing not used at present, kept in case.

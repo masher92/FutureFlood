@@ -14,4 +14,6 @@ Create the environment with `conda env create -f env.yml`.
 | `ProcessEvents/` | Numbered steps 1–8 that build the event table `all_catchments_final.pkl` | `ProcessEvents/readme.md` |
 | `AnalyseResults/` | Analysis by research question: driver changes, flood response, future risk, random forest, diagnostics | `AnalyseResults/README.md`, `AnalyseResults/FIGURES.md` |
 
+To check that the analysis notebooks still run (quick settings, nothing overwritten): `python check_notebooks.py`.
+
 Other folders: `Presentations/` (slides), `Old/` (superseded and one-off notebooks, in the same folder structure).

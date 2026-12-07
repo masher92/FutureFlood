@@ -6,49 +6,13 @@ import xarray as xr
 from rasterio.enums import Resampling
 import rasterio
 from shapely.geometry import box
-import geopandas as gpd
-from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import silhouette_score, calinski_harabasz_score, davies_bouldin_score, silhouette_samples
 
-from config import RAINFALL_CSV_DIR, CATCHMENT_LOOKUP_DICT, OUT_DIR, CATCHMENTS, ENSEMBLE_MEMBERS, SM_ROOT, POROSITY_CSV, SOIL_TEXTURE_DIR, RAWLS_LOOKUP_FP, DEM_DIR
+from config import CATCHMENTS, SM_ROOT, POROSITY_CSV, SOIL_TEXTURE_DIR, RAWLS_LOOKUP_FP, DEM_DIR
 from HelperFunctions import (extract_ha_num, load_soil_grids, aggregate_to_coarse_grid, 
                             find_matching_netcdf, filter_closer_to_catchment_xr_bounds)
 
 NETCDF_DIR, SOILS_LOOKUP_CSV = SM_ROOT, RAWLS_LOOKUP_FP
 
-def summarise_cluster_similarity(gb_gdf, cluster_col, feature_cols):
-
-    # use exactly the matrix the clustering saw (log hc first if you did that for clustering)
-    Z = pd.DataFrame(StandardScaler().fit_transform(gb_gdf[feature_cols]),
-                     columns=feature_cols, index=gb_gdf.index)
-    Z['cluster'] = gb_gdf[cluster_col].values
-
-    # --- 1. per-feature spread within each region (1.0 = as variable as all of GB) ---
-    within_sd = Z.groupby('cluster')[feature_cols].std()
-
-    # --- 2. overall tightness: RMS distance of cells to their region centroid ---
-    centroids = Z.groupby('cluster')[feature_cols].transform('mean')
-    Z['d2'] = ((Z[feature_cols] - centroids) ** 2).sum(axis=1)
-
-    # --- 3. separation from other regions (silhouette, averaged per region) ---
-    Z['sil'] = silhouette_samples(Z[feature_cols].values, Z['cluster'].values)
-
-    summary = pd.DataFrame({
-        'n_cells':   Z.groupby('cluster').size(),
-        'area_km2':  Z.groupby('cluster').size() * 25,
-        'rms_dist':  np.sqrt(Z.groupby('cluster')['d2'].mean()),
-        'mean_sd':   within_sd.mean(axis=1),
-        'worst_sd':  within_sd.max(axis=1),
-        'silhouette': Z.groupby('cluster')['sil'].mean(),
-    }).join(within_sd.add_prefix('sd_'))
-
-    # --- 4. spatial compactness (1 = perfectly convex blob) ---
-    dissolved = gb_gdf.dissolve(by=cluster_col)
-    summary['compactness'] = dissolved.area / dissolved.convex_hull.area
-
-    summary = summary.sort_values('rms_dist')
-    # print(summary.round(2))
-    return summary
 
 
 def build_catchment_grid(TARGET_HA):

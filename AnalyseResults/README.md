@@ -17,8 +17,8 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 | Notebook | Question | Main settings |
 |---|---|---|
 | `FloodResponseCurves` | How does flooding increase with rainfall intensity, for each group (period, cluster, region, season, …), and does this change over time? | `OUTCOME`, `LINES`, `PANELS`, `X` |
-| `RainfallFloodCoupling` | How closely does flooding follow the rainfall in each place, does this change, and which rainfall duration does it follow most closely? | `SCALE`, `RAIN`, `METRIC`, `FLOODED_ONLY`, `COMPARE_EPOCHS` |
-| `StormTimingEffect` | Do storms that peak late flood more than storms with the same rainfall that peak early, and does this differ between landscapes? | `TIMING`, `BY`, `UNIMODAL_ONLY`, `MIN_LENGTH`, `STEP` |
+| `RainfallFloodCoupling` | How closely does flooding follow the rainfall in each place, does this change (section 2b: with the same rainfall distribution in both epochs), and which rainfall duration does it follow most closely? | `SCALE`, `RAIN`, `METRIC`, `FLOODED_ONLY`, `COMPARE_EPOCHS`, `MATCH_BIN` |
+| `StormTimingEffect` | Do storms that peak late flood more than storms with the same rainfall that peak early, and does this differ between landscapes? Section 3f: which landscape properties change the timing effect | `TIMING`, `BY`, `UNIMODAL_ONLY`, `MIN_LENGTH`, `STEP`, `MODIFIERS` |
 
 ## 3_FutureRisk: where and how much does flood risk change?
 
@@ -35,12 +35,14 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 | `2. SelectPredictors` | Choose the predictors by cross-validated R² |
 | `3. TuneModel` | Tune the random forest on training events; saves the tuned settings |
 | `4. EvaluateAndExplain` | Score, compare predictor sets (3b), SHAP and permutation importance. **Report section 5** (cross-validated) |
-| `4b. EvaluateAndExplainByCluster` | Does flooding respond differently to rainfall in different clusters? R² per cluster, model response curves per cluster (main result), a test of equal intensity slopes, and storm timing with the model (section 4) |
+| `4b. EvaluateAndExplainByCluster` | Does flooding respond differently to rainfall in different clusters? R² per cluster, model response curves per cluster (main result), a test of equal intensity slopes, which properties change the slope (3b), and storm timing with the model (section 4) |
 | `5. FinalModel_PredictFuture` | Train on 1991–2020, save the model, predict 2051–2080 |
 
 Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (`"tuned"` / `"fast"`), `CV` (`"block"` by default).
 
 ## Diagnostics: checks and one-off investigations
+
+Each Diagnostics notebook starts with a **Findings** box: the main results of its last run, and where they are used.
 
 | Notebook | What it checks |
 |---|---|
@@ -57,7 +59,7 @@ Settings in every modelling notebook: `SUBSET`, `PREDICTORS`, `MODEL_SETTINGS` (
 |---|---|
 | `load.py` | `load_events()`, the epochs, periods, bins, seasons and `GROUPS` |
 | `spatial.py` | Regions, catchments, blocks, cities and ITL2 regions; `area_stats`, `add_unit`, `add_places`, `group_area_km2` |
-| `stats.py` | Trends, flood curves, coupling, cross-validated R² |
+| `stats.py` | Trends, flood curves, coupling, cross-validated R², `group_slopes` (one slope per group, test of equal slopes), `slope_modifiers` (properties that change a slope) |
 | `plotting.py` | Maps (`area_map`, `change_maps`, `class_map`), flood curves, exceedance curves, `CLUSTER_COLOURS` |
 
 Superseded notebooks are in `Old/AnalyseResults/`, in the same folder structure.

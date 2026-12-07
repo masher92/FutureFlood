@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import cross_val_score, KFold, cross_val_predict, cross_validate
+from sklearn.model_selection import cross_val_score
 from collections import namedtuple
 from sklearn.inspection import permutation_importance
 from scipy.stats import spearmanr
@@ -120,24 +119,6 @@ def find_correlations(subset_early, TARGET, pi_df, grouped_variables):
         
     return predictor_corr
 
-def plot_shap_importance_scores(fig, ax, shap_df, predictor_corr_df):
-
-    # Individual SHAP importance
-    plot_shap = shap_df.sort_values("SHAP_mean_abs")
-
-    ax.barh(plot_shap["predictor"], plot_shap["SHAP_mean_abs"],
-        color=[corr_colour(p, predictor_corr_df) for p in plot_shap["predictor"]])
-    ax.set_xlabel("Mean absolute SHAP value")
-    ax.set_title("Individual SHAP importance")
-
-    # Shared legend
-    legend_handles = [Patch(color="steelblue", label="Positive Spearman correlation"),
-                      Patch(color="indianred", label="Negative Spearman correlation"),
-        Patch(color="grey", label="Zero / undefined correlation")]
-
-    fig.legend(handles=legend_handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02))
-
-    fig.tight_layout(rect=[0, 0.04, 1, 1])
 
 def plot_importance_scores(pi_df, shap_df, predictor_corr_df):
     fig, axes = plt.subplots(1, 2, figsize=(16, max(6, len(pi_df) * 0.32)))

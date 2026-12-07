@@ -1,5 +1,4 @@
 import os, sys
-import pandas as pd
 import numpy as np
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))  # shared/load.py, from any working directory
 from load import load_events, EPOCHS
@@ -54,13 +53,6 @@ def prep_for_modelling (fp, remove_events_with_zero_flooding):
     rainfall_events_all_df = rainfall_events_all_df.drop(columns=to_be_removed, errors='ignore').copy()
     return rainfall_events_all_df
 
-def create_subset (df, sample_size, random_seed):
-    
-    ### Get smaller subset for fitting the model quicker (for testing)
-    df= df.sample(n=sample_size, random_state=random_seed)  # adjust size to something that runs in seconds
-    df.reset_index(inplace=True, drop=True)
-    
-    return df  
 
 def create_temporal_subset(df, filter_before_or_after, filter_year):
     """Events of hydrological years up to and including filter_year ("before") or from filter_year ("after"), as the epochs in shared/load.py."""
@@ -113,7 +105,8 @@ import json
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import KFold, GroupKFold, GroupShuffleSplit, ShuffleSplit
 from config import DATA_DIR
-MODEL_DIR = DATA_DIR + "Models/"
+# FF_MODEL_DIR (set by check_notebooks.py) sends saved models and evaluation results to a test folder instead
+MODEL_DIR = os.environ.get("FF_MODEL_DIR", DATA_DIR + "Models/")
 TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"   # written by '3. TuneModel'
 FAST_RF_PARAMS = {"n_estimators": 100, "max_depth": 8}  # quick settings for exploring; MODEL_SETTINGS = "fast"
 
@@ -129,6 +122,22 @@ def rf_params(setting="tuned", fp=TUNED_PARAMS_FP):
     return {"random_state": 42, "n_jobs": -1, **params}
 
 def make_rf(setting="tuned"): return RandomForestRegressor(**rf_params(setting))
+
+def model_key(setting="tuned"):
+    """Short name of a model setting for cache files: the setting name plus a hash of its parameters, so retuning starts a new cache."""
+    import hashlib
+    h = hashlib.md5(json.dumps(rf_params(setting), sort_keys=True, default=str).encode()).hexdigest()[:6]
+    return f"{setting if isinstance(setting, str) else 'custom'}-{h}"
+
+def cached(fp, compute, recompute=False):
+    """Return the result saved at fp, or run compute(), save its result at fp and return it. recompute=True always runs compute()."""
+    import pickle
+    if not recompute and os.path.exists(fp):
+        print(f"Loaded saved result: {os.path.basename(fp)} (set RECOMPUTE = True to calculate it again)")
+        with open(fp, "rb") as fh: return pickle.load(fh)
+    out = compute(); os.makedirs(os.path.dirname(fp), exist_ok=True)
+    with open(fp, "wb") as fh: pickle.dump(out, fh)
+    return out
 
 def cv_groups(df, how="block", block=50_000):
     """Group of each event for grouped cross-validation: "block" (block x block m square of the peak cell: tests new places),

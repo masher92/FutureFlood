@@ -5,9 +5,7 @@ import glob
 import sys
 import cftime
 import datetime
-from scipy.ndimage import label, generate_binary_structure
-from shapely.geometry import box, MultiPolygon
-import cartopy.crs as ccrs
+from scipy.ndimage import label
 
 sys.path.insert(1, '../')
 from HelperFunctions import *
@@ -130,29 +128,6 @@ def load_soil_moisture(SM_ROOT, events_in_year, ens_num, hydro_year, catchment_p
 
     return SoilMoisture(cube=sm, data=sm.data, times=times, day_index=day_index)
 
-def plot_sm_check(sm_data, sm_time_arr, sm_day_idx, anchor_key, yi, xi,
-                  values, time_coord, n=10):
-    idx = sm_day_idx[anchor_key]
-    lo, hi = max(idx - n, 0), min(idx + n + 1, len(sm_time_arr))
-    offsets = np.arange(lo, hi) - idx
-    sm_series = sm_data[lo:hi, yi, xi]
-
-    # daily rainfall at the peak cell (only covers the event window)
-    rain_by_day = {}
-    for p, v in zip(time_coord.points, values):
-        d = time_coord.units.num2date(p)
-        k = (d.year, d.month, d.day)
-        rain_by_day[k] = rain_by_day.get(k, 0) + (0 if np.isnan(v) else v)
-    rain = [rain_by_day.get((c.year, c.month, c.day), 0) for c in sm_time_arr[lo:hi]]
-
-    fig, ax = plt.subplots(figsize=(8, 3.5))
-    ax.plot(offsets, sm_series, 'o-', label='SM at cell')
-    ax.axvline(0,  color='k', ls='--', label='first wet day')
-    ax.axvline(-1, color='r', ls='--', label='day used')
-    ax.set_xlabel('days from first wet day'); ax.set_ylabel('SM')
-    ax2 = ax.twinx(); ax2.bar(offsets, rain, alpha=0.3, color='tab:blue')
-    ax2.set_ylabel('rain at cell (event window)')
-    ax.legend(); plt.show()
     
 def extract_at_cell(yi, xi, event_cube, flood_numpy, event_idx, sm, prefix, WET_THRESH):
     """Rainfall, onset-anchored SM and flood values at one cell. Keys start with `prefix`."""
