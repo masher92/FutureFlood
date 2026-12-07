@@ -379,3 +379,102 @@ def find_spatial_stats_around_peak(this_event_results,year_cube,flood_numpy,floo
     this_event_results.update(results)
     
     return this_event_results
+
+
+# ================================================================
+# Step 1: process the events of one catchment
+# The notebook 1.ProcessingCatchments and the script process.py both call these functions, so the logic exists only here.
+# ================================================================
+
+WET_THRESH = 0.1        # mm/hr; an hour counts as wet above this
+_TEMPLATE_CUBE = {}     # the full rainfall grid, read once and used to build the catchment masks
+
+
+def catchments_with_flood_output(flood_root=None):
+    """Return the catchment numbers (str) that have flood results for ensemble member 01 in flood_root (default config.FLOOD_ROOT)."""
+    import os, config
+    flood_root = flood_root or config.FLOOD_ROOT
+    return [c for c in config.CATCHMENT_LOOKUP_DICT if os.path.isfile(f"{flood_root}Catchment_{c}/Ens01_{c}/10cm/flooded_area_5km_total_Ens01_{c}_10cm.nc")]
+
+
+def process_event(row, hydro_year, ens_num, mask, catchment_poly, boundary_gdf, flood_cubes, flood_numpy, sm, rain_cube_root):
+    """Calculate the step 1 variables of one rainfall event.
+
+    row is one row of the event CSV (itertuples). The function finds the cells with the peak rainfall and the peak flooding,
+    extracts the rainfall, flooding and soil moisture at both, the timing of the peak and the spatial statistics around it.
+    Returns a one-row DataFrame.
+    """
+    event_idx = int(row.event_num) - 1
+    result = {'ens': ens_num, 'hydro_year': hydro_year, 'event_num': int(row.event_num), 'start_idx': int(row.start_indices),
+              'stop_idx': int(row.stop_indices), 'max_precip_from_csv': float(row.peaks), 'start_year': int(row.start_year),
+              'start_month': int(row.start_month), 'start_day': int(row.start_day), 'start_hour': int(row.start_hour),
+              'event_durations': int(row.event_durations)}
+
+    # Rainfall of the hydrological year, subset to the catchment. The offsets let local cell indices map back to the full grid.
+    year_cube, time_coord, result['time_mismatch'] = get_rainfall_data_from_climate_data(rain_cube_root, hydro_year, ens_num, row, mask, catchment_poly)
+    year_cube, x_offset, y_offset = subset_cube_to_bbox(year_cube, catchment_poly, buffer=0)
+
+    # The cell with the peak rainfall (t, y, x) and the cell with the most flooding (y, x), and the values at both
+    rain_pk, flood_pk = find_peak_cell(year_cube.data), find_peak_cell(flood_numpy[10]['area'][event_idx])
+    result = get_rainfall_at_peak_cells(rain_pk, "rainpeak", year_cube, flood_numpy, sm, x_offset, y_offset, event_idx, WET_THRESH, result)
+    result = get_rainfall_at_peak_cells(flood_pk, "floodpeak", year_cube, flood_numpy, sm, x_offset, y_offset, event_idx, WET_THRESH, result)
+
+    # Are the two peaks in the same cell, and how far apart are they (in cells)?
+    if rain_pk and flood_pk:
+        result['peaks_same_cell'] = (rain_pk['y_idx'], rain_pk['x_idx']) == (flood_pk['y_idx'], flood_pk['x_idx'])
+        result['peaks_dist_cells'] = float(np.hypot(rain_pk['y_idx'] - flood_pk['y_idx'], rain_pk['x_idx'] - flood_pk['x_idx']))
+    else:
+        result['peaks_same_cell'], result['peaks_dist_cells'] = np.nan, np.nan
+
+    # When the rainfall peak occurred, and the storm footprint and flooding around it
+    result = add_rainfall_peak_time_vars(time_coord, result)
+    result = find_spatial_stats_around_peak(result, year_cube, flood_numpy, flood_cubes, catchment_poly, boundary_gdf, 1, [0.5, 0.6, 0.8], plot=False)
+    return pd.DataFrame([result])
+
+
+def process_catchment(catchment_num, out_dir=None, flood_root=None, members=None):
+    """Run step 1 for one catchment and save Catchment_X/{name}.pkl in out_dir.
+
+    Each ensemble member is saved as it finishes (…_EM{ens}.pkl), so an interrupted run resumes; these files are deleted
+    when the catchment is complete. A catchment whose output exists is skipped.
+    Defaults: config.OUT_DIR, config.FLOOD_ROOT and config.ENSEMBLE_MEMBERS. Returns the output path.
+    """
+    import os, config
+    from tqdm import tqdm
+    out_dir, flood_root, members = out_dir or config.OUT_DIR, flood_root or config.FLOOD_ROOT, members or config.ENSEMBLE_MEMBERS
+    catchment_num, name = str(catchment_num), config.CATCHMENT_LOOKUP_DICT[str(catchment_num)]
+    os.makedirs(os.path.join(out_dir, f"Catchment_{catchment_num}"), exist_ok=True)
+    catchment_fp = os.path.join(out_dir, f"Catchment_{catchment_num}", f"{name}.pkl")
+    if os.path.exists(catchment_fp):
+        print(f"{catchment_num} {name}: already exists"); return catchment_fp
+
+    # Catchment outline and its mask on the rainfall grid
+    if "cube" not in _TEMPLATE_CUBE: _TEMPLATE_CUBE["cube"] = get_rainfall_cube_subsection(2015, '01', config.RAIN_CUBE_ROOT + "01/", 1, 2)
+    boundary_gdf = config.CATCHMENTS[config.CATCHMENTS['HA_NUM'] == catchment_num]
+    poly = boundary_gdf.geometry.iloc[0]
+    mask, _ = build_catchment_mask(_TEMPLATE_CUBE["cube"], poly)
+
+    # ----------------------------------------------------------------
+    # Each ensemble member: its events, flood results and soil moisture, one hydrological year at a time
+    # ----------------------------------------------------------------
+    all_results = []
+    for ens_num in tqdm(members, desc=f"{catchment_num} {name}"):
+        member_fp = os.path.join(out_dir, f"Catchment_{catchment_num}", f"{name}_EM{ens_num}.pkl")
+        if os.path.exists(member_fp):
+            all_results.append(pd.read_pickle(member_fp)); continue
+        events = add_hydro_year(load_rainfall_events(config.RAINFALL_CSV_DIR, name, ens_num))
+        flood_cubes, flood_numpy = load_flood_arrays(flood_root, catchment_num, ens_num, mask, poly)
+        member_results = []
+        for hydro_year, events_in_year in events.groupby('hydro_year'):
+            sm = load_soil_moisture(config.SM_ROOT, events_in_year, ens_num, hydro_year, poly, mask)
+            member_results += [process_event(row, hydro_year, ens_num, mask, poly, boundary_gdf, flood_cubes, flood_numpy, sm, config.RAIN_CUBE_ROOT)
+                               for row in events_in_year.itertuples()]
+        member_df = pd.concat(member_results, ignore_index=True); member_df.to_pickle(member_fp)
+        all_results.append(member_df)
+
+    # Save the whole catchment, then delete the files of the single members
+    pd.concat(all_results, ignore_index=True).to_pickle(catchment_fp)
+    for ens_num in members:
+        member_fp = os.path.join(out_dir, f"Catchment_{catchment_num}", f"{name}_EM{ens_num}.pkl")
+        if os.path.exists(member_fp): os.remove(member_fp)
+    return catchment_fp

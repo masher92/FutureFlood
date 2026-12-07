@@ -40,7 +40,10 @@ Stages:
    - Add-on pattern: steps after 5 save only `['catchment_num', 'ens', 'event_num']` + their new columns; step 8 merges
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).
      New derived variables should follow this pattern rather than writing another full copy of the table.
-   - `process.py` / `createdynamic.py` are script versions of steps 1 / 2 for batch runs.
+   - The logic of step 1 is in `ProcessingFunctions.process_catchment`, of step 2 in `SoilStateFunctions.process_catchment_soil`, and of
+     the flood aggregation in `AggregatePluvialFloodResults/AggregationFunctions.aggregate_catchment`. The notebooks and the batch
+     scripts (`process.py`, `createdynamic.py`, `Aggregate_pluvial_results_to_5km.py`, which take catchment numbers as arguments) only
+     call these functions: change the logic there, never in a notebook or script copy.
    - Full step table: `ProcessEvents/readme.md`.
 3. **Analyse** — `AnalyseResults/` is grouped by research question (`AnalyseResults/README.md` lists each notebook, its question and
    main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; `SoilMoistureAllDays`: soil moisture

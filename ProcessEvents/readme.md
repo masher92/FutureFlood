@@ -32,7 +32,7 @@ All outputs are written under `Data/EventDetails_v4/`.
 | Step | Notebook | What it does | Output |
 |---|---|---|---|
 | 1 | `1.ProcessingCatchments` | Per catchment/ensemble/event: peak rainfall cell and peak flood cell, distance between them, rainfall timing, flooded area/volume (10 cm, 30 cm), soil moisture the day before rain onset (`rainpeak_sm_day_before_onset`). Script version: `process.py`. | `Catchment_X/{name}.pkl` |
-| 2 | `2.CreateDynamicSoilTings` | Soil saturation and remaining infiltration capacity (Fu) at the peak cell, plus Ks, Lu, FUmax. Script version: `createdynamic.py`. | `Catchment_X/DynamicSoilTings.csv` |
+| 2 | `2.CreateDynamicSoilTings` | Soil saturation and remaining infiltration capacity (Fu) at the peak cell, plus Ks, Lu, FUmax. Logic in `SoilStateFunctions.py`; batch script `createdynamic.py`. | `Catchment_X/DynamicSoilTings.csv` |
 | 3 | `3.RecalculateTemporalLoading` | Temporal-profile metrics of the rainfall at the peak cell, after trimming dry hours from the start and end (D50, Gini, peak position, modality, max n-hour totals, peak share, loading index…). | `Catchment_X/TemporalProfiles.csv` |
 | 4 | `4.JoinAllCatchmentResults` | Joins steps 1–3 for all catchments; adds `peak_cell_id`. | `all_catchments.pkl` |
 | 5 | `5.AddTopography+LandCoverStats` | Slope, elevation, sinks, flow direction, urban/water fraction, proportion inside catchment, per peak cell. | `all_catchments_with_topo.pkl`, `topo_and_landcover_stats_for_unique_cells.pkl` |
