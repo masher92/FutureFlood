@@ -16,19 +16,19 @@ archived under `Old/`, mirroring their original folder.
 
 ## Data flow (big picture)
 
-**All paths and settings live in `ProcessEvents/config.py`** — never hard-code a path in a notebook; import it from
+**All paths and settings live in `2_ProcessEvents/config.py`** — never hard-code a path in a notebook; import it from
 config instead (add a new name there if needed). Inputs (`RAINFALL_CSV_DIR`, `RAIN_CUBE_ROOT`, `SM_ROOT`, `DEM_DIR`,
 `SOIL_TEXTURE_DIR`, `FLOOD_TIFS_DIR`, `REGIONS_SHP`, …) live outside this repo, mostly owned by other users — treat them
 as read-only. Outputs go under `DATA_DIR` (`/scratch/hydro4/users/kv25483/FutureFlood/Data/`), not into this repo.
 
 Stages:
 1. **Prepare inputs**
-   - `AggregatePluvialFloodResults/` — 30 m flood depth tifs → flooded area/volume on the 5 km UKCP grid
+   - `1a_AggregateFloodResults/` — 30 m flood depth tifs → flooded area/volume on the 5 km UKCP grid
      (`Data/PluvialResults/5km_total/Catchment_X/`).
-   - `ProcessSoilData/CreateStaticSoilParameters` — soil texture → Ks, porosity, Lu, FUmax (mirrors LISFLOOD-FP
+   - `1b_ProcessSoilData/CreateStaticSoilParameters` — soil texture → Ks, porosity, Lu, FUmax (mirrors LISFLOOD-FP
      Green-Ampt initialisation) → `Data/SoilStaticVariables/`.
-2. **Build event dataset** — `ProcessEvents/` numbered notebooks, run per catchment then joined. Shared settings in
-   `ProcessEvents/config.py`; logic in `HelperFunctions.py` and `ProcessingFunctions.py`. All write under
+2. **Build event dataset** — `2_ProcessEvents/` numbered notebooks, run per catchment then joined. Shared settings in
+   `2_ProcessEvents/config.py`; logic in `HelperFunctions.py` and `ProcessingFunctions.py`. All write under
    `Data/EventDetails_v4/`:
    1. `1.ProcessingCatchments` → `Catchment_X/{name}.pkl` (peak rain/flood cells, flood metrics, antecedent SM)
    2. `2.CreateDynamicSoilTings` → `Catchment_X/DynamicSoilTings.csv`
@@ -42,11 +42,11 @@ Stages:
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).
      New derived variables should follow this pattern rather than writing another full copy of the table.
    - The logic of step 1 is in `ProcessingFunctions.process_catchment`, of step 2 in `SoilStateFunctions.process_catchment_soil`, and of
-     the flood aggregation in `AggregatePluvialFloodResults/AggregationFunctions.aggregate_catchment`. The notebooks and the batch
+     the flood aggregation in `1a_AggregateFloodResults/AggregationFunctions.aggregate_catchment`. The notebooks and the batch
      scripts (`process.py`, `createdynamic.py`, `Aggregate_pluvial_results_to_5km.py`, which take catchment numbers as arguments) only
      call these functions: change the logic there, never in a notebook or script copy.
-   - Full step table: `ProcessEvents/readme.md`.
-3. **Analyse** — `AnalyseResults/` is grouped by research question (`AnalyseResults/README.md` lists each notebook, its question and
+   - Full step table: `2_ProcessEvents/readme.md`.
+3. **Analyse** — `3_AnalyseResults/` is grouped by research question (`3_AnalyseResults/README.md` lists each notebook, its question and
    main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; `SoilMoistureAllDays`: soil moisture
    on every day by Ks class, from the daily grids, cached in `Data/SoilInfo/`; seasonality), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
    bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
@@ -72,21 +72,22 @@ Stages:
    hold-out splits use `holdout_split(df, CV)`. `CV = "block"` (50 km squares) is the default, because nearby events
    are similar and random folds overstate R² for new places. Notebook 3 tunes on training events only and scores on a
    held-out test set. Evaluation runs save their results to `Data/Models/evaluation/`.
-   Shared analysis code lives in `AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
+   Shared analysis code lives in `3_AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
    `REGION_ORDER`, `add_places` for cities / ITL2 regions, `group_area_km2`), `plotting.py` and `stats.py`. Maps of change between the epochs use `spatial.area_stats` (one `scale`: `"block"`,
    `"region"` or `"catchment"`; `per="member"` or `"total"` events/yr) with `plotting.change_maps`/`section_figure`
    (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons). Offer a new
    variant as a setting or option, not as a copy of a notebook: `FutureFloodRiskSpatialVariation` switches scale with
-   `SCALE`. `AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
+   `SCALE`. `3_AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
    presentation or paper: add a line when a figure is used.
    `prep_data` / `prep_for_modelling` are wrappers around
    `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
-`Old/` holds superseded and one-off notebooks, mirroring their original folders; `AnalyseResults/Diagnostics/` holds checks.
-`ProcessSoilData/` has the soil-parameter notebook and its module `SoilFunctions.py`, the Ks maps (`PlotHCSpatially`) and the
-saturation check (`CheckSaturationAboveOne`). Presentations are in `Presentations/`.
+`Old/` holds superseded and one-off notebooks, mirroring their original folders; `3_AnalyseResults/Diagnostics/` holds checks.
+`1b_ProcessSoilData/` has the soil-parameter notebook and its module `SoilFunctions.py`. The Ks maps (`PlotHCSpatially`) and the
+saturation check (`CheckSaturationAboveOne`) need the final table, so they are in `3_AnalyseResults/Diagnostics/`. Presentations are in `Presentations/`.
+The top folders are numbered in the order they run (1a and 1b are independent); keep new pipeline work in the folder of its stage.
 
 ## Communication
 
@@ -97,8 +98,8 @@ saturation check (`CheckSaturationAboveOne`). Presentations are in `Presentation
 
 ## Conventions and gotchas
 
-- Notebooks import sibling modules by plain name and reach config with `sys.path.insert(1, '../ProcessEvents')` (or
-  `'../../ProcessEvents'` one folder deeper), so run them with the notebook's own folder as the working directory.
+- Notebooks import sibling modules by plain name and reach config with `sys.path.insert(1, '../2_ProcessEvents')` (or
+  `'../../2_ProcessEvents'` one folder deeper), so run them with the notebook's own folder as the working directory.
   Shared `.py` helpers that need config locate it from `__file__` instead, because they're imported from several folders.
 - Version switches are `EVENT_DETAILS_VERSION` and `FLOOD_RESULTS_VERSION` at the top of `config.py`;
   `OUT_DIR`, `FLOOD_ROOT` and `FINAL_TABLE` follow from them. V5 (flood model rerun with the soil-moisture fix) exists only for

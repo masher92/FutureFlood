@@ -3,12 +3,12 @@
 #
 # Each notebook is run in memory (the file is not changed) from its own folder, with quick settings: MODEL_SETTINGS = "fast",
 # fewer tuning combinations, and no saving of models. Saved models and evaluation results go to a temporary folder (FF_MODEL_DIR),
-# so the files in Data/Models/ are never overwritten. The pipeline notebooks (ProcessEvents, aggregation, soil parameters) are not
+# so the files in Data/Models/ are never overwritten. The pipeline notebooks (2_ProcessEvents, aggregation, soil parameters) are not
 # run, because they write the data.
 #
 # Usage, from Scripts/ in the conda environment (conda activate geo_env2):
 #   python check_notebooks.py                                    every analysis notebook
-#   python check_notebooks.py AnalyseResults/2_FloodResponse     only the notebooks in these folders, or these files
+#   python check_notebooks.py 3_AnalyseResults/2_FloodResponse     only the notebooks in these folders, or these files
 #   python check_notebooks.py --timeout 900                      seconds allowed per notebook (default 1800)
 # Exit code 1 if any notebook fails.
 # ----------------------------------------------------------------
@@ -17,8 +17,8 @@ import nbformat
 from nbclient import NotebookClient
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT = ["AnalyseResults/*/*.ipynb", "ProcessSoilData/*.ipynb"]
-SKIP = {"CreateStaticSoilParameters.ipynb"}
+DEFAULT = ["3_AnalyseResults/*/*.ipynb"]
+SKIP = set()
 
 # Quick settings: each (old, new) is replaced wherever it occurs in a notebook's code
 QUICK = [('MODEL_SETTINGS = "tuned"', 'MODEL_SETTINGS = "fast"'), ("N_ITER = 40", "N_ITER = 3"), ("SAVE = True", "SAVE = False"),
