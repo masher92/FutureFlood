@@ -126,6 +126,9 @@ The top folders are numbered in the order they run (1a and 1b are independent); 
   - avoid blank lines inside functions and multi-line docstrings for simple helpers;
   - prefer a one-line comprehension over a short loop that just builds a list.
   Readability still comes first: don't cram long logic onto one line just to save lines.
+- Loops are the exception to one-line statements: always put the body of a `for` or `while` loop on its own indented
+  line(s) below the loop header, even when it is one short statement (write `for x in xs:` then the body indented on
+  the next line, never `for x in xs: body`). A comprehension is still fine where it replaces a loop that only builds a list.
 - Comments are the exception to compactness: write them for readability, spaced out and formatted.
   - Put a comment on its own line(s) above the code it explains, not at the end of a code line (short end-of-line notes on
     settings, such as units or allowed options, are fine).
