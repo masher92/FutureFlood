@@ -10,4 +10,5 @@ import config
 from SoilStateFunctions import process_catchment_soil
 
 catchments = sys.argv[1:] or [c for c, name in config.CATCHMENT_LOOKUP_DICT.items() if os.path.exists(f"{config.OUT_DIR}Catchment_{c}/{name}.pkl")]
-for catchment_num in catchments: process_catchment_soil(catchment_num)
+for catchment_num in catchments:
+    process_catchment_soil(catchment_num)

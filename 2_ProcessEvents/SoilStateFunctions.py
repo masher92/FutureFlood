@@ -52,7 +52,8 @@ def load_static_soil(ha_num, poly):
 
     # 5 km means on the soil moisture grid (any day of any file gives the grid)
     grid = _sm_grid(config.SM_ROOT + 'Ens_10/r001i1p02242_20651201-20661130_mrso.nc', 0, poly)
-    for k in ("lu", "hc", "fumax"): s[f"{k}_5km"] = _to_5km(s[k], dem_info, grid)
+    for k in ("lu", "hc", "fumax"):
+        s[f"{k}_5km"] = _to_5km(s[k], dem_info, grid)
     return s
 
 

@@ -10,4 +10,5 @@ import sys
 from ProcessingFunctions import process_catchment, catchments_with_flood_output
 
 catchments = sys.argv[1:] or catchments_with_flood_output()
-for catchment_num in catchments: process_catchment(catchment_num)
+for catchment_num in catchments:
+    process_catchment(catchment_num)

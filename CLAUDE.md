@@ -41,7 +41,7 @@ Stages:
    - Add-on pattern: steps after 5 save only `['catchment_num', 'ens', 'event_num']` + their new columns; step 8 merges
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).
      New derived variables should follow this pattern rather than writing another full copy of the table.
-   - The logic of step 1 is in `ProcessingFunctions.process_catchment`, of step 2 in `SoilStateFunctions.process_catchment_soil`, and of
+   - The logic of step 1 is in `ProcessingFunctions.process_catchment`, of step 2 in `SoilStateFunctions.process_catchment_soil`, of step 5 in `TopographyFunctions.catchment_cell_stats`, and of
      the flood aggregation in `1a_AggregateFloodResults/AggregationFunctions.aggregate_catchment`. The notebooks and the batch
      scripts (`process.py`, `createdynamic.py`, `Aggregate_pluvial_results_to_5km.py`, which take catchment numbers as arguments) only
      call these functions: change the logic there, never in a notebook or script copy.
