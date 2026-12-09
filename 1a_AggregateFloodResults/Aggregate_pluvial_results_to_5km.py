@@ -11,4 +11,5 @@ from AggregationFunctions import aggregate_catchment, catchments_in_tifs, all_ou
 
 catchments = sys.argv[1:] or [c for c in catchments_in_tifs() if not all_outputs_exist(c)]
 print(f"{len(catchments)} catchments to process: {catchments}")
-for ha_num in catchments: aggregate_catchment(ha_num)
+for ha_num in catchments:
+    aggregate_catchment(ha_num)

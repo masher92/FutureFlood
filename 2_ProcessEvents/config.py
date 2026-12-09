@@ -39,6 +39,7 @@ LA_FF            = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/"
 LA_FF5           = "/scratch/hydro5/users/la17355/FUTURE-FLOOD/"
 RAINFALL_CSV_DIR = LA_FF + "UKCP_rainfall_events/fixed_threshold_30mm_with_volume/"
 RAIN_CUBE_ROOT   = "/scratch/hydro5/users/ld14116/SDM_bias_correction/Hourly/"   # bias-corrected hourly rainfall
+UKCP_5KM_GRID_FP = LA_FF + "UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"   # any UKCP file: gives the 5 km grid
 SM_ROOT          = "/scratch/hydro4/shared_data/climate_projections/UKCP18/UKCP_local/Soil_moisture/5km_regridded/"
 MODEL_BUILD_DIR  = LA_FF + "Data/Model_builds/Pluvial/v4/"
 DEM_DIR          = MODEL_BUILD_DIR + "dem/"

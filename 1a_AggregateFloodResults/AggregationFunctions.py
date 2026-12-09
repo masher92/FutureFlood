@@ -12,7 +12,6 @@ sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../
 import config
 
 THRESHOLDS = ["10cm", "30cm"]
-GRID_5KM_FILE = config.LA_FF + "UKCP_rainfall/5km/Ens_01/bc_pr_rcp85_land-cpm_uk_5km_01_1hr_19901201-19911130.nc"   # any file on the 5 km grid
 
 
 def extract_event_number(filename):
@@ -52,7 +51,7 @@ def iter_event_tifs(ha_num, data_kind, members, thresholds, tifs_dir):
 
 def load_5km_grid():
     """The 5 km grid: its x and y coordinates, sizes and affine transform."""
-    ds = xr.open_dataset(GRID_5KM_FILE)
+    ds = xr.open_dataset(config.UKCP_5KM_GRID_FP)
     x5, y5 = ds["projection_x_coordinate"], ds["projection_y_coordinate"]
     nx, ny, dx, dy = x5.size, y5.size, float(abs(x5[1] - x5[0])), float(abs(y5[1] - y5[0]))
     transform = from_bounds(float(x5.min() - dx / 2), float(y5.min() - dy / 2), float(x5.max() + dx / 2), float(y5.max() + dy / 2), nx, ny)
@@ -146,7 +145,8 @@ def aggregate_catchment(ha_num, members=None, thresholds=THRESHOLDS, tifs_dir=No
     depth = {(i["ensemble"], i["threshold"], i["event_num"]): i for i in iter_event_tifs(ha_num, "filtered", members, thresholds, tifs_dir)}
     if not binary or not depth: raise ValueError(f"No binary or filtered depth tif files found for HA_NUM={ha_num}")
     by_member = defaultdict(list)
-    for i in binary: by_member[i["ensemble"]].append(i)
+    for i in binary:
+        by_member[i["ensemble"]].append(i)
 
     # ----------------------------------------------------------------
     # Each member and threshold: aggregate all its events, then save the two stacks
