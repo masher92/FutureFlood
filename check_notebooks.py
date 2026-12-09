@@ -21,8 +21,7 @@ DEFAULT = ["3_AnalyseResults/*/*.ipynb"]
 SKIP = set()
 
 # Quick settings: each (old, new) is replaced wherever it occurs in a notebook's code
-QUICK = [('MODEL_SETTINGS = "tuned"', 'MODEL_SETTINGS = "fast"'), ("N_ITER = 40", "N_ITER = 3"), ("SAVE = True", "SAVE = False"),
-         ('DATA_DIR + "Models/evaluation/"', 'MODEL_DIR + "evaluation/"')]
+QUICK = [('MODEL_SETTINGS = "tuned"', 'MODEL_SETTINGS = "fast"'), ("N_ITER = 40", "N_ITER = 3"), ("SAVE = True", "SAVE = False")]
 
 
 def notebooks(args):

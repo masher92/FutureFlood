@@ -27,6 +27,13 @@ CATCHMENT_SHP   = DATA_DIR + "CatchmentShapefiles/hyd_areas_GB_with_subcatchment
 RAWLS_LOOKUP_FP = DATA_DIR + "Rawls_soil_lookup.csv"
 ITL2_SHP        = DATA_DIR + "ITL2_JAN_2021_UK_BGC/ITL2_JAN_2021_UK_BGC_V2.shp"  # ITL2 regions
 
+# Random forest outputs (3_AnalyseResults/4_RandomForest). FF_MODEL_DIR, set by check_notebooks.py, sends them to a test folder instead.
+import os
+MODEL_DIR       = os.environ.get("FF_MODEL_DIR", DATA_DIR + "Models/")   # final models (notebook 5)
+TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"                     # tuned parameters (written by notebook 3)
+EVAL_DIR        = MODEL_DIR + "evaluation/"                              # metrics and importances of each evaluation run (notebooks 4, 4b)
+EVAL_CACHE_DIR  = EVAL_DIR + "cache/"                                    # saved slow results, read again when RECOMPUTE = False
+
 # ── External inputs (other people's folders: read-only) ─────────────────────────
 LA_FF            = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/"
 LA_FF5           = "/scratch/hydro5/users/la17355/FUTURE-FLOOD/"

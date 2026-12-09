@@ -62,8 +62,8 @@ Stages:
    explain (score, SHAP, permutation importance; report the cross-validated section 5) → 4b does the response to rainfall differ
    between clusters (response curves of the fold models, a test of equal slopes; not SHAP importance per cluster, which the cluster
    definition biases) → 5 final model: train on
-   1991–2020, save in `Data/Models/`, predict 2051–2080. `load_evaluation_data(fp, subset, epoch)` loads either epoch. Helpers are in `PrepDataFunctions.py`
-   and `ModelEvaluationFunctions.py` (notebooks elsewhere that use them add
+   1991–2020, save in `Data/Models/`, predict 2051–2080. `load_evaluation_data(fp, subset, epoch)` loads either epoch. Helpers: `ModelData.py` (loading, `SUBSETS`, `PREDICTOR_SETS`),
+   `ModelSetup.py` (model settings, folds, saving slow results) and `ModelEvaluationFunctions.py` (SHAP, importance, predictor groups, plots) (notebooks elsewhere that use them add
    `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
    settings at the top: `SUBSET` and `PREDICTORS` (options in `SUBSETS` and `PREDICTOR_SETS`: add a new subset or
    predictor set there rather than copying a notebook), `MODEL_SETTINGS` and `CV`. Make models with
@@ -71,7 +71,7 @@ Stages:
    "fast" uses `FAST_RF_PARAMS`. Make folds with `cv_folds(df, CV)` → `(cv, groups)` and pass both (`groups=groups`);
    hold-out splits use `holdout_split(df, CV)`. `CV = "block"` (50 km squares) is the default, because nearby events
    are similar and random folds overstate R² for new places. Notebook 3 tunes on training events only and scores on a
-   held-out test set. Evaluation runs save their results to `Data/Models/evaluation/`.
+   held-out test set. The model output paths (`MODEL_DIR`, `TUNED_PARAMS_FP`, `EVAL_DIR`, `EVAL_CACHE_DIR`) are in `config.py`, like every other path.
    Shared analysis code lives in `3_AnalyseResults/shared/` (reach it with `sys.path.insert(1, '../shared')`):
    `load.py` (`load_events()` plus the standard epochs, periods, bins and their `*_LABELS`, and seasons: define these
    there, not per notebook; `bin_labels(edges)` labels any custom bins the same way), `spatial.py` (`add_geometries`,
@@ -81,8 +81,7 @@ Stages:
    variant as a setting or option, not as a copy of a notebook: `FutureFloodRiskSpatialVariation` switches scale with
    `SCALE`. `3_AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
    presentation or paper: add a line when a figure is used.
-   `prep_data` / `prep_for_modelling` are wrappers around
-   `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
+   `prep_for_modelling` (in `ModelData.py`) wraps `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
 `Old/` holds superseded and one-off notebooks, mirroring their original folders; `3_AnalyseResults/Diagnostics/` holds checks.
 `1b_ProcessSoilData/` has the soil-parameter notebook and its module `SoilFunctions.py`. The Ks maps (`PlotHCSpatially`) and the
