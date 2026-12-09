@@ -125,7 +125,8 @@ def plot_flood_curves(t, lines, order=None, panel_order=None, panels=None, x="in
         r, c = divmod(k, ncols)
         axes.append(fig.add_subplot(gs[r + top, c], sharey=axes[-1] if (axes and not top) else None))
         draw(axes[-1], t if g is None else t.xs(g, level=panels), title if g is None else panel_format.format(g))
-    for ax in axes: ax.set_xlabel("Peak rainfall intensity (mm/hr)" if x == "intensity_bin" else x)
+    for ax in axes:
+        ax.set_xlabel("Peak rainfall intensity (mm/hr)" if x == "intensity_bin" else x)
     axes[0 if top else 0].set_ylabel(ylabel)
     handles, labels = axes[0].get_legend_handles_labels()
     # One panel: legend to the right of the plot. Several panels: one legend across the top
@@ -140,7 +141,8 @@ def plot_trend_grid(ax, trends, by, order=None, x="intensity_bin", label="Trend 
     if order: slope, p = slope.reindex([o for o in order if o in slope.index]), p.reindex([o for o in order if o in p.index])
     vmax = np.nanmax(np.abs(slope.to_numpy()))
     im = ax.imshow(slope.to_numpy(), cmap="RdBu_r", vmin=-vmax, vmax=vmax, aspect="auto")
-    for i, j in zip(*np.where(p.to_numpy() < 0.05)): ax.text(j, i, "*", ha="center", va="center", fontsize=14, fontweight="bold")
+    for i, j in zip(*np.where(p.to_numpy() < 0.05)):
+        ax.text(j, i, "*", ha="center", va="center", fontsize=14, fontweight="bold")
     ax.set_xticks(range(slope.shape[1])); ax.set_xticklabels(slope.columns.astype(str), rotation=45)
     ax.set_yticks(range(slope.shape[0])); ax.set_yticklabels(slope.index.astype(str))
     plt.colorbar(im, ax=ax, label=label); ax.set_title("Trend across the three periods (* = p < 0.05)")
@@ -148,7 +150,8 @@ def plot_trend_grid(ax, trends, by, order=None, x="intensity_bin", label="Trend 
 def plot_trend_forest(ax, trends, by, xbin, x="intensity_bin", label="Trend per period step"):
     """Slope and 95% interval of each `by` group in one x bin, sorted; red where p < 0.05."""
     sub = trends[trends[x].astype(str) == str(xbin)].sort_values("slope").reset_index(drop=True)
-    for i, r in sub.iterrows(): ax.errorbar(r.slope, i, xerr=1.96 * r.se, fmt="o", capsize=3, color="crimson" if r.p_value < 0.05 else "grey")
+    for i, r in sub.iterrows():
+        ax.errorbar(r.slope, i, xerr=1.96 * r.se, fmt="o", capsize=3, color="crimson" if r.p_value < 0.05 else "grey")
     ax.axvline(0, color="k", lw=0.8, ls="--"); ax.set_yticks(range(len(sub))); ax.set_yticklabels(sub[by].astype(str))
     ax.set_xlabel(label); ax.set_title(f"Intensity bin {xbin} mm/hr")
 
@@ -176,7 +179,8 @@ def plot_exceedance(df, col, by, groups, colours, mode="annual", years=None, xla
             ax.plot(v, y, color=colours[g], **style)
         ax.set_yscale("log"); ax.set_title(name(g), fontsize=10)
         if n["1990-2020"]: ax.text(0.97, 0.95, f"events {100 * (n['2050-2080'] / n['1990-2020'] - 1):+.0f}%", transform=ax.transAxes, ha="right", va="top", fontsize=8)
-    for ax in list(axes.flat)[len(groups):]: ax.set_visible(False)
+    for ax in list(axes.flat)[len(groups):]:
+        ax.set_visible(False)
     fig.supxlabel(xlabel or col)
     fig.supylabel("Events per year above the value" if mode == "annual" else "Share of events above the value")
     fig.legend(handles=[Line2D([0], [0], color="k", **st, label=ep) for ep, st in EPOCH_STYLES.items()], loc="upper right", frameon=False)
@@ -194,7 +198,8 @@ def plot_ecdf(df, col, by, groups, colours, xlabel=None, name=str, ncols=7):
             ax.step(v, np.arange(1, len(v) + 1) / len(v), where="post", color=colours[g], **style)
             ax.axvline(np.median(v), color=colours[g], ls=style["ls"], lw=0.8, alpha=0.5)
         ax.set_title(name(g), fontsize=10); ax.grid(alpha=0.2); ax.set_ylim(0, 1)
-    for ax in list(axes.flat)[len(groups):]: ax.set_visible(False)
+    for ax in list(axes.flat)[len(groups):]:
+        ax.set_visible(False)
     fig.supxlabel(xlabel or col); fig.supylabel("Cumulative share of events")
     fig.legend(handles=[Line2D([0], [0], color="k", **st, label=ep) for ep, st in EPOCH_STYLES.items()], loc="upper right", frameon=False)
     plt.tight_layout(); plt.show()

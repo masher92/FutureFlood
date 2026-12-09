@@ -65,7 +65,8 @@ def coupling(df, keys, x, y, extra=(), min_n=20):
         xv, yv = d[x].to_numpy(float), d[y].to_numpy(float)
         row = dict(zip(keys, k if isinstance(k, tuple) else (k,)))
         row.update(n=len(d), p_flood=(yv > 0).mean(), spearman=spearmanr(xv, yv)[0], r2=r2_ols(xv[:, None], yv))
-        for e in extra: row[f"r2_plus_{e}"] = r2_ols(np.column_stack([xv, d[e].to_numpy(float)]), yv)
+        for e in extra:
+            row[f"r2_plus_{e}"] = r2_ols(np.column_stack([xv, d[e].to_numpy(float)]), yv)
         rows.append(row)
     return pd.DataFrame(rows).set_index(keys)
 
@@ -99,7 +100,8 @@ def group_slopes(df, var, outcome, by, controls, step=1.0, groups=None, name=str
 
     # Wald test: slope of the first group minus each other group's slope, all zero
     R = np.zeros((len(names) - 1, len(fit.params))); idx = [fit.params.index.get_loc(n) for n in names]
-    for k in range(1, len(idx)): R[k - 1, idx[0]], R[k - 1, idx[k]] = 1, -1
+    for k in range(1, len(idx)):
+        R[k - 1, idx[0]], R[k - 1, idx[k]] = 1, -1
     out = pd.DataFrame({"slope": fit.params[names].values, "lo": ci[0].values, "hi": ci[1].values}, index=labels)
     if log_offset: out = 100 * (np.exp(out) - 1)
     return out, fit.wald_test(R, scalar=True)
@@ -126,7 +128,8 @@ def slope_modifiers(df, var, outcome, modifiers, controls, step=1.0, block=50_00
     d["y"] = np.log(d[outcome] + log_offset) if log_offset else d[outcome]
     d["s"] = d[var] / step
     z = {m: f"z{i}" for i, m in enumerate(modifiers)}
-    for m, c in z.items(): d[c] = (d[m] - d[m].mean()) / d[m].std()
+    for m, c in z.items():
+        d[c] = (d[m] - d[m].mean()) / d[m].std()
     ctrl = " + ".join(list(controls) + [f"I({c}**2)" for c in controls])
     pct = (lambda x: 100 * (np.exp(x) - 1)) if log_offset else (lambda x: x)
 

@@ -266,7 +266,8 @@ def name_groups(multi, corr, anchors=GROUP_ANCHORS):
     gid_labels = {}
     for label, col in anchors.items():
         hits = [gid for gid, members in multi.items() if col in members]
-        for gid in hits: gid_labels.setdefault(gid, []).append(label)
+        for gid in hits:
+            gid_labels.setdefault(gid, []).append(label)
         if not hits and col in corr: print(f"[info] anchor '{label}' ({col}) is in no multi-member group (singleton)")
     named = {}
     for gid, members in multi.items():
@@ -293,9 +294,11 @@ def plot_importance_scores_shap(pi_df, shap_df, predictor_corr_df):
     colour = lambda p: next((c for c, ps in CLASS_COLOURS.items() if p in ps), None) or corr_colour(p, predictor_corr_df)
     bars = ax.barh(plot_shap["predictor"], plot_shap["SHAP_mean_abs"], color=[colour(p) for p in plot_shap["predictor"]], height=0.7)
     max_val = plot_shap["SHAP_mean_abs"].max()
-    for bar in bars: ax.text(bar.get_width() + max_val * 0.015, bar.get_y() + bar.get_height() / 2, f"{bar.get_width():.2f}", va="center", ha="left", fontsize=10)
+    for bar in bars:
+        ax.text(bar.get_width() + max_val * 0.015, bar.get_y() + bar.get_height() / 2, f"{bar.get_width():.2f}", va="center", ha="left", fontsize=10)
     ax.set_xlabel("Mean absolute SHAP value", fontsize=12); ax.tick_params(axis="y", labelsize=15, length=0); ax.tick_params(axis="x", labelsize=10)
-    for spine in ax.spines.values(): spine.set_visible(False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
     ax.grid(False); ax.set_xlim(0, max_val * 1.15)
     handles = [Patch(color="indianred", label="Landscape"), Patch(color="grey", label="Other"), Patch(color="seagreen", label="Rainfall magnitude"),
                Patch(color="orange", label="Other rainfall characteristics")]

@@ -18,7 +18,8 @@ def prep_for_modelling(fp, remove_events_with_zero_flooding):
     # No outflow is recorded as NaN, so it means the same as 0
     outflows = [f'peak_cell_outflow_{d}' for d in 'NSEW']
     df[outflows] = df[outflows].fillna(0)
-    for level in ['t50', 't60', 't80']: df[f'cluster_mean_intensity_{level}'] = df[f'cluster_rain_total_{level}'] / df[f'cluster_n_cells_{level}'].replace(0, np.nan)
+    for level in ['t50', 't60', 't80']:
+        df[f'cluster_mean_intensity_{level}'] = df[f'cluster_rain_total_{level}'] / df[f'cluster_n_cells_{level}'].replace(0, np.nan)
 
     # Remove identifiers, debugging columns and flood outcomes, which must not be predictors
     to_be_removed = {
@@ -44,7 +45,8 @@ def load_evaluation_data(fp, subset="all", epoch="1990-2020"):
     df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
     df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100
     df['peak_share'] = df['peak_share'] * 100
-    for side in ['before', 'after']: df[f'rainfall_{side}_peak_pct'] = df[f'rainfall_{side}_peak'] / df['rainpeak_total_precip'] * 100
+    for side in ['before', 'after']:
+        df[f'rainfall_{side}_peak_pct'] = df[f'rainfall_{side}_peak'] / df['rainpeak_total_precip'] * 100
     df = df[df["hydro_year"].between(*EPOCHS[epoch])]
     df = SUBSETS[subset](df[df['length_of_active_rain'] > 1]).reset_index(drop=True)
     print(f"{subset}, {epoch}: {len(df)} events")

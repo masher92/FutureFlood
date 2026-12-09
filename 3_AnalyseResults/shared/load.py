@@ -42,7 +42,8 @@ def group_order(df, col, orders=None):
 
 def add_bins(df):
     """Add the standard bins (intensity, loading, peak share, hydraulic conductivity, accumulation) and peak_class."""
-    for name, (col, edges) in BINS.items(): df[name] = pd.cut(df[col], bins=edges, labels=bin_labels(edges), include_lowest=True)
+    for name, (col, edges) in BINS.items():
+        df[name] = pd.cut(df[col], bins=edges, labels=bin_labels(edges), include_lowest=True)
     df["peak_class"] = pd.cut(df["peak_share"], [0, 0.5, 0.8, 1.0], labels=["spread", "mixed", "peak-dominated"], include_lowest=True)
     df["moisture_class"] = pd.qcut(df["rainpeak_sm_day_before_onset"], 3, labels=["Dry", "Mid", "Wet"])   # terciles of antecedent soil moisture
     return df

@@ -12,7 +12,7 @@
 #   python check_notebooks.py --timeout 900                      seconds allowed per notebook (default 1800)
 # Exit code 1 if any notebook fails.
 # ----------------------------------------------------------------
-import argparse, glob, os, sys, tempfile, time
+import argparse, glob, os, re, sys, tempfile, time
 import nbformat
 from nbclient import NotebookClient
 
@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = ["3_AnalyseResults/*/*.ipynb"]
 SKIP = set()
 
-# Quick settings: each (old, new) is replaced wherever it occurs in a notebook's code
-QUICK = [('MODEL_SETTINGS = "tuned"', 'MODEL_SETTINGS = "fast"'), ("N_ITER = 40", "N_ITER = 3"), ("SAVE = True", "SAVE = False")]
+# Quick settings: each setting (name, old value, new value) is changed wherever a notebook assigns it, with any spacing around "="
+QUICK = [("MODEL_SETTINGS", '"tuned"', '"fast"'), ("N_ITER", "40", "3"), ("SAVE", "True", "False")]
 
 
 def notebooks(args):
@@ -36,7 +36,8 @@ def check(fp, timeout):
     nb = nbformat.read(fp, as_version=4)
     for c in nb.cells:
         if c.cell_type == "code":
-            for old, new in QUICK: c.source = c.source.replace(old, new)
+            for name, old, new in QUICK:
+                c.source = re.sub(rf"^(\s*{name}\s*=\s*){re.escape(old)}(?!\w)", rf"\g<1>{new}", c.source, flags=re.M)
     start = time.time()
     try:
         NotebookClient(nb, timeout=timeout, kernel_name="python3", allow_errors=True, resources={"metadata": {"path": os.path.dirname(fp)}}).execute()
