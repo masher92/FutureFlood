@@ -32,7 +32,7 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 | Notebook | Step |
 |---|---|
 | `1. CompareModels` | Legacy early check: random forest or linear regression? (`PRESENTATION = True` gives the slide 16–18 figure) |
-| `2. SelectPredictors` | Choose the predictors by cross-validated R² |
+| `2. SelectPredictors` | Which groups of predictors matter? Add groups in stages, and remove one group at a time (cross-validated R², random forest and linear regression) |
 | `3. TuneModel` | Tune the random forest on training events; saves the tuned settings |
 | `4. EvaluateAndExplain` | Score, compare predictor sets (3b), SHAP and permutation importance. **Report section 5** (cross-validated) |
 | `4b. EvaluateAndExplainByCluster` | Does flooding respond differently to rainfall in different clusters? R² per cluster, model response curves per cluster (main result), a test of equal intensity slopes, which properties change the slope (3b), and storm timing with the model (section 4) |
