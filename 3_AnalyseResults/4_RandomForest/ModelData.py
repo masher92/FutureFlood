@@ -66,7 +66,7 @@ PREDICTOR_SETS = {
              'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'peak_cell_urban_prop',
              'cluster_n_cells_t50', 'cluster_n_cells_t80', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
              'random_variable'],
-    # notebook 1's list (1. CompareModelsAndPredictorSets): the 'all variables' model of the presentation (slides 16-18)
+    # the 'all variables' model of the presentation (slides 16-18)
     "core": ['rainpeak_peak_value', 'rainpeak_total_precip', 'hc_at_peak', 'fumax_at_peak', 'rainpeak_sm_day_before_onset', 'peak_position_ratio', 'd50',
              'peak_cell_slope_avg', 'peak_cell_elev_avg', 'peak_cell_elev_min', 'peak_cell_slope_max', 'max_2h', 'max_3h', 'max_6h', 'max_12h', 'max_16h',
              'random_variable']}

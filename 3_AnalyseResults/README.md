@@ -31,7 +31,7 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 
 | Notebook | Step |
 |---|---|
-| `1. CompareModelsAndPredictorSets` | Compare model types and predictor sets (includes the slide 16–18 version) |
+| `1. CompareModels` | Legacy early check: random forest or linear regression? (`PRESENTATION = True` gives the slide 16–18 figure) |
 | `2. SelectPredictors` | Choose the predictors by cross-validated R² |
 | `3. TuneModel` | Tune the random forest on training events; saves the tuned settings |
 | `4. EvaluateAndExplain` | Score, compare predictor sets (3b), SHAP and permutation importance. **Report section 5** (cross-validated) |
