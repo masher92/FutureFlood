@@ -1,16 +1,16 @@
 import os, sys
 import numpy as np
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))  # shared/load.py, from any working directory
-from load import load_events, EPOCHS
+from load import load_events, EPOCHS, DROP_BC_ARTEFACTS, DATA_TAG
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The modelling data: events of one epoch with derived predictors and target, as every modelling notebook loads them
 # ---------------------------------------------------------------------------------------------------------------------
-def prep_for_modelling(fp, remove_events_with_zero_flooding):
+def prep_for_modelling(fp, remove_events_with_zero_flooding, drop_bc_artefacts=DROP_BC_ARTEFACTS):
     """The event table (load_events) with the extras the models need: a random control variable, outflows with NaN as 0,
     the mean intensity of the rain cluster, and without the columns that are not predictors."""
-    df = load_events(fp, remove_zero_flooding=remove_events_with_zero_flooding, flood_props=False)
+    df = load_events(fp, remove_zero_flooding=remove_events_with_zero_flooding, flood_props=False, drop_bc_artefacts=drop_bc_artefacts)
 
     # A random predictor with a fixed seed: a variable that ranks below it carries no information
     df['random_variable'] = np.random.default_rng(42).normal(size=len(df))
@@ -38,9 +38,9 @@ def prep_for_modelling(fp, remove_events_with_zero_flooding):
     return df.drop(columns=to_be_removed, errors='ignore').copy()
 
 
-def load_evaluation_data(fp, subset="all", epoch="1990-2020"):
+def load_evaluation_data(fp, subset="all", epoch="1990-2020", drop_bc_artefacts=DROP_BC_ARTEFACTS):
     """Events of one epoch (EPOCHS in shared/load.py; models train on "1990-2020") with derived predictors and target, then the SUBSETS filter."""
-    df = prep_for_modelling(fp, remove_events_with_zero_flooding=False)
+    df = prep_for_modelling(fp, remove_events_with_zero_flooding=False, drop_bc_artefacts=drop_bc_artefacts)
     df = df[df['rainpeak_sm_day_before_onset'].notna()].copy()
     df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001
     df['prop_floodable_area_flooded'] = (df['rainpeak_10cm_area'] / df['peak_cell_floodable_area_km2']) * 100

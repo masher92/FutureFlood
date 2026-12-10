@@ -4,6 +4,8 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import KFold, GroupKFold, GroupShuffleSplit, ShuffleSplit
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../2_ProcessEvents'))  # config.py, from any working directory
 from config import TUNED_PARAMS_FP
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))
+from load import DATA_TAG
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -58,8 +60,11 @@ def holdout_split(df, how="block", test_size=0.25, seed=0):
 # Saving slow results, so that later runs load them (RECOMPUTE setting)
 # ---------------------------------------------------------------------------------------------------------------------
 def cached(fp, compute, recompute=False):
-    """Return the result saved at fp, or run compute(), save its result at fp and return it. recompute=True always runs compute()."""
+    """Return the result saved at fp (+ DATA_TAG), or run compute(), save its result at fp and return it. recompute=True always runs compute()."""
     import pickle
+
+    # Results made without the bias-correction artefacts (DROP_BC_ARTEFACTS in shared/load.py) get their own file
+    fp = fp.replace(".pkl", f"{DATA_TAG}.pkl")
     if not recompute and os.path.exists(fp):
         print(f"Loaded saved result: {os.path.basename(fp)} (set RECOMPUTE = True to calculate it again)")
         with open(fp, "rb") as fh: return pickle.load(fh)

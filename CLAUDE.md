@@ -39,7 +39,7 @@ Stages:
    7. `7.AddClusters` → add-on table `event_clusters.pkl`
    7b. `7b.FlagBiasCorrectionArtefacts` → add-on table `event_bc_artefacts.pkl` (`bc_artefact`, `bc_max_ratio`): events with a bad day in the
        bias-corrected daily rainfall at their peak cell (logic in `BiasCorrectionFunctions.py`; the daily scan is saved in `BC_CHECK_DIR`;
-       see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py`
+       see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py` (the default since Dec 2026; saved model results then end in `DATA_TAG` = `_noBC`; `Diagnostics/EffectOfBCArtefacts` compares the results with and without them)
    8. `8.BuildFinalTable` → **`all_catchments_final.pkl`** (the table analysis should read)
    - Add-on pattern: steps after 5 save only `['catchment_num', 'ens', 'event_num']` + their new columns; step 8 merges
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).

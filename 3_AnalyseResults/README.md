@@ -48,6 +48,7 @@ Each Diagnostics notebook starts with a **Findings** box: the main results of it
 |---|---|
 | `ZeroFloodCells` | Cells where heavy rain often gives no flooding |
 | `BiasCorrectionArtefacts` | Where the unrealistic hourly rainfall peaks come from: the bias correction of the daily rainfall, not the split into hours (for the people who made the data) |
+| `EffectOfBCArtefacts` | How much do the main results change without the events that step 7b marks (`DROP_BC_ARTEFACTS`)? Frequency, intensity, flooding, per cluster and region, response curves, random forest R² |
 | `CheckModalityClassification` | The classification of storms into one, two or more peaks (by eye, on example events) |
 | `CompareTemporalLoadingMetrics` | How D50, peak position and % of rain before the peak relate |
 | `TestSpatialExtentVariables` | Whether storm-footprint predictors improve the random forest |
