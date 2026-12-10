@@ -36,7 +36,7 @@ All outputs are written under `Data/EventDetails_v4/`.
 | 3 | `3.RecalculateTemporalLoading` | Temporal-profile metrics of the rainfall at the peak cell, after trimming dry hours from the start and end (D50, Gini, peak position, modality, max n-hour totals, peak share, loading index…). | `Catchment_X/TemporalProfiles.csv` |
 | 4 | `4.JoinAllCatchmentResults` | Joins steps 1–3 for all catchments; adds `peak_cell_id`. | `all_catchments.pkl` |
 | 5 | `5.AddTopography+LandCoverStats` | Slope, elevation, sinks, flow direction, urban/water fraction, proportion inside catchment, per peak cell. Logic in `TopographyFunctions.py`; the cell statistics are saved and loaded on later runs. | `all_catchments_with_topo.pkl`, `topo_and_landcover_stats_for_unique_cells.pkl` |
-| 6 | `6.ClusterAnalysis` | k-means landscape clusters of 5 km cells (slope, elevation, FUmax, Ks). Reloads `5km_cluster.pkl` if it exists; the line that saves it is commented out — uncomment to rebuild. | `5km_cluster.pkl` |
+| 6 | `6.ClusterAnalysis` | k-means landscape clusters of 5 km cells (mean slope and FUmax, k = 7). Saves `5km_cluster.pkl` only when `SAVE_CLUSTERS = True`; then rerun steps 7 and 8. The old four-variable clusters are in `5km_cluster_4var.pkl`. | `5km_cluster.pkl` |
 | 7 | `7.AddClusters` | Cluster label of each event's peak rainfall cell. Saves an add-on table only. | `event_clusters.pkl` |
 | 8 | `8.BuildFinalTable` | Joins every add-on table onto `all_catchments_with_topo.pkl`, checking that no events are added or dropped. | **`all_catchments_final.pkl`** |
 
