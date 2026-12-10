@@ -37,6 +37,9 @@ Stages:
    5. `5.AddTopography+LandCoverStats` → `all_catchments_with_topo.pkl`
    6. `6.ClusterAnalysis` → 5 km landscape clusters from mean slope and FUmax (`5km_cluster.pkl`, saved only when `SAVE_CLUSTERS = True`; the clusters before Dec 2026 used four variables and are kept as `*_4var.pkl`, so old cluster numbers don't match)
    7. `7.AddClusters` → add-on table `event_clusters.pkl`
+   7b. `7b.FlagBiasCorrectionArtefacts` → add-on table `event_bc_artefacts.pkl` (`bc_artefact`, `bc_max_ratio`): events with a bad day in the
+       bias-corrected daily rainfall at their peak cell (logic in `BiasCorrectionFunctions.py`; the daily scan is saved in `BC_CHECK_DIR`;
+       see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py`
    8. `8.BuildFinalTable` → **`all_catchments_final.pkl`** (the table analysis should read)
    - Add-on pattern: steps after 5 save only `['catchment_num', 'ens', 'event_num']` + their new columns; step 8 merges
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).

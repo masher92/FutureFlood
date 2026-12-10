@@ -38,6 +38,7 @@ All outputs are written under `Data/EventDetails_v4/`.
 | 5 | `5.AddTopography+LandCoverStats` | Slope, elevation, sinks, flow direction, urban/water fraction, proportion inside catchment, per peak cell. Logic in `TopographyFunctions.py`; the cell statistics are saved and loaded on later runs. | `all_catchments_with_topo.pkl`, `topo_and_landcover_stats_for_unique_cells.pkl` |
 | 6 | `6.ClusterAnalysis` | k-means landscape clusters of 5 km cells (mean slope and FUmax, k = 7). Saves `5km_cluster.pkl` only when `SAVE_CLUSTERS = True`; then rerun steps 7 and 8. The old four-variable clusters are in `5km_cluster_4var.pkl`. | `5km_cluster.pkl` |
 | 7 | `7.AddClusters` | Cluster label of each event's peak rainfall cell. Saves an add-on table only. | `event_clusters.pkl` |
+| 7b | `7b.FlagBiasCorrectionArtefacts` | Marks events with a bad day in the bias-corrected daily rainfall at the peak cell (see `Diagnostics/BiasCorrectionArtefacts`). Logic in `BiasCorrectionFunctions.py`; the scan of each member is saved in `BC_CHECK_DIR` (batch: `scanbiascorrection.py`). Saves an add-on table only. | `event_bc_artefacts.pkl` |
 | 8 | `8.BuildFinalTable` | Joins every add-on table onto `all_catchments_with_topo.pkl`, checking that no events are added or dropped. | **`all_catchments_final.pkl`** |
 
 ### Open question: soil saturation above 1 (step 2)

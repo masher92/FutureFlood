@@ -7,6 +7,7 @@ from spatial import add_geometries
 
 # ── Shared definitions: change here, not in notebooks ─────────────────────────────
 MAX_PLAUSIBLE_INTENSITY = 130    # mm/hr; events with a higher peak are treated as unphysical and dropped
+DROP_BC_ARTEFACTS = False        # True: drop the events with a bad day in the bias-corrected rainfall (bc_artefact, step 7b; Diagnostics/BiasCorrectionArtefacts)
 MIN_FLOODED_AREA = 0.1           # 10 cm flooded area below which an event counts as "no flooding"
 # Epochs and periods are hydrological years (1 Dec - 30 Nov, named by the year they end), 30 years each; the data covers 1991-2080.
 # The labels keep their old names: "1990-2020" is Dec 1990 - Nov 2020.
@@ -48,15 +49,17 @@ def add_bins(df):
     df["moisture_class"] = pd.qcut(df["rainpeak_sm_day_before_onset"], 3, labels=["Dry", "Mid", "Wet"])   # terciles of antecedent soil moisture
     return df
 
-def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, epochs=False, periods=False, bins=False, seasons=False, regions=False):
+def load_events(fp=FINAL_TABLE, remove_zero_flooding=False, flood_props=True, epochs=False, periods=False, bins=False, seasons=False, regions=False, drop_bc_artefacts=DROP_BC_ARTEFACTS):
     """Read the event table with the standard filters and derived columns.
     epochs=True keeps only the EPOCHS hydrological years and adds 'epoch'; periods=True adds 'period' (PERIODS, rows kept);
-    bins/seasons/regions add the standard bins, 'season', and region/catchment from a spatial join."""
+    bins/seasons/regions add the standard bins, 'season', and region/catchment from a spatial join.
+    drop_bc_artefacts=True drops the events that step 7b marks (only if the table has the bc_artefact column)."""
     df = pd.read_pickle(fp)
 
     # Name the step 2 soil columns by their formula (_v4 / _v5); a table built by step 8 has these names already
     df = df.rename(columns=SOIL_FORMULA_RENAMES)
     df = df[df['rainpeak_peak_value'] < MAX_PLAUSIBLE_INTENSITY].copy()
+    if drop_bc_artefacts and 'bc_artefact' in df: df = df[~df['bc_artefact']].copy()
     if remove_zero_flooding: df = df[df['rainpeak_10cm_area'] > MIN_FLOODED_AREA]
     if flood_props:
         df['peak_cell_floodable_area_km2'] = df['peak_cell_floodable_area_m2'] * 0.000001

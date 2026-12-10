@@ -33,6 +33,7 @@ MODEL_DIR       = os.environ.get("FF_MODEL_DIR", DATA_DIR + "Models/")   # final
 TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"                     # tuned parameters (written by notebook 3)
 EVAL_DIR        = MODEL_DIR + "evaluation/"                              # metrics and importances of each evaluation run (notebooks 4, 4b)
 EVAL_CACHE_DIR  = EVAL_DIR + "cache/"                                    # saved slow results, read again when RECOMPUTE = False
+BC_CHECK_DIR    = DATA_DIR + "BiasCorrectionCheck/"                     # scan of the bias-corrected daily rainfall (BiasCorrectionFunctions.scan_member)
 
 # ── External inputs (other people's folders: read-only) ─────────────────────────
 LA_FF            = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/"
