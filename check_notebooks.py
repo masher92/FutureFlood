@@ -3,7 +3,7 @@
 #
 # Each notebook is run in memory (the file is not changed) from its own folder, with quick settings: MODEL_SETTINGS = "fast",
 # fewer tuning combinations, and no saving of models. Saved models and evaluation results go to a temporary folder (FF_MODEL_DIR),
-# so the files in Data/Models/ are never overwritten. The pipeline notebooks (2_ProcessEvents, aggregation, soil parameters) are not
+# so the files in Data/Models/ are never overwritten. Paper figures go to a temporary folder too (FF_PAPER_FIG_DIR). The pipeline notebooks (2_ProcessEvents, aggregation, soil parameters) are not
 # run, because they write the data.
 #
 # Usage, from Scripts/ in the conda environment (conda activate geo_env2):
@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = ["3_AnalyseResults/*/*.ipynb"]
 SKIP = set()
 
-# Quick settings: each setting (name, old value, new value) is changed wherever a notebook assigns it, with any spacing around "="
-QUICK = [("MODEL_SETTINGS", '"tuned"', '"fast"'), ("N_ITER", "40", "3"), ("SAVE", "True", "False")]
+# Quick settings (SAVE_PAPER_FIGS = True tests the figure saving: the figures go to the temporary FF_PAPER_FIG_DIR): each setting (name, old value, new value) is changed wherever a notebook assigns it, with any spacing around "="
+QUICK = [("MODEL_SETTINGS", '"tuned"', '"fast"'), ("N_ITER", "40", "3"), ("SAVE", "True", "False"), ("SAVE_PAPER_FIGS", "False", "True")]
 
 
 def notebooks(args):
@@ -59,6 +59,8 @@ if __name__ == "__main__":
     ap.add_argument("--timeout", type=int, default=1800, help="seconds allowed per cell")
     a = ap.parse_args()
     os.environ["FF_MODEL_DIR"] = tempfile.mkdtemp(prefix="ff_check_models_") + "/"
+    os.environ["FF_PAPER_FIG_DIR"] = tempfile.mkdtemp(prefix="ff_check_figures_") + "/"
+    os.environ["FF_SLIDE_FIG_DIR"] = os.environ["FF_PAPER_FIG_DIR"]
     failed = []
     for fp in notebooks(a.paths):
         secs, err = check(fp, a.timeout)

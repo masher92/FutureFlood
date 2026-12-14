@@ -39,7 +39,7 @@ Stages:
    7. `7.AddClusters` → add-on table `event_clusters.pkl`
    7b. `7b.FlagBiasCorrectionArtefacts` → add-on table `event_bc_artefacts.pkl` (`bc_artefact`, `bc_max_ratio`): events with a bad day in the
        bias-corrected daily rainfall at their peak cell (logic in `BiasCorrectionFunctions.py`; the daily scan is saved in `BC_CHECK_DIR`;
-       see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py` (the default since Dec 2026; saved model results then end in `DATA_TAG` = `_noBC`; `Diagnostics/EffectOfBCArtefacts` compares the results with and without them)
+       see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py` (the default since Dec 2026; saved model results then end in `DATA_TAG` = `_noBC`; `Diagnostics/EffectOfBCArtefacts` compares the results with and without them; `FF_DROP_BC_ARTEFACTS=0` keeps them for one run, and `run_all_results.py [--with-bc-artefacts]` runs every analysis notebook without or with them and saves the executed notebooks and figures in `BC_RESULTS_DIR`, to compare the two sets; it skips the tuning, so both sets use the same tuned parameters)
    8. `8.BuildFinalTable` → **`all_catchments_final.pkl`** (the table analysis should read)
    - Add-on pattern: steps after 5 save only `['catchment_num', 'ens', 'event_num']` + their new columns; step 8 merges
      every file in its `ADD_ONS` list onto `all_catchments_with_topo.pkl` (one-to-one, asserts no rows gained/lost).
@@ -50,7 +50,7 @@ Stages:
      call these functions: change the logic there, never in a notebook or script copy.
    - Full step table: `2_ProcessEvents/readme.md`.
 3. **Analyse** — `3_AnalyseResults/` is grouped by research question (`3_AnalyseResults/README.md` lists each notebook, its question and
-   main settings): `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; `SoilMoistureAllDays`: soil moisture
+   main settings): `0_Methods/` (`MethodsFigure`: Figure 1 of the paper; the driver-group colours are `DRIVER_COLOURS` in `shared/plotting.py`, use them in every paper figure), `1_DriverChanges/` (`DriverTrends`: trends of any `VARIABLES` over GB, per `BY` group and on maps; `SoilMoistureAllDays`: soil moisture
    on every day by Ks class, from the daily grids, cached in `Data/SoilInfo/`; seasonality), `2_FloodResponse/` (`FloodResponseCurves`: flooding per intensity
    bin for any grouping, set by `LINES` / `PANELS` from `GROUPS` in `shared/load.py`, and trends across the periods;
    `StormTimingEffect`: the timing question without the model, for all events or for each group of `BY` (e.g. cluster); `RainfallFloodCoupling`: rainfall–flood correlation per place,
@@ -70,7 +70,7 @@ Stages:
    `sys.path.insert(1, '../4_RandomForest')`). Every modelling notebook loads through `load_evaluation_data` and has
    settings at the top: `SUBSET` and `PREDICTORS` (options in `SUBSETS` and `PREDICTOR_SETS`: add a new subset or
    predictor set there rather than copying a notebook), `MODEL_SETTINGS` and `CV`. Make models with
-   `make_rf(MODEL_SETTINGS)` / `rf_params(...)`: "tuned" reads the parameters notebook 3 saves (`TUNED_PARAMS_FP`),
+   `make_rf(MODEL_SETTINGS, PREDICTORS)` / `rf_params(...)`: "tuned" reads the parameters notebook 3 saves for that predictor set (`TUNED_PARAMS_FP`, one file per set: the deep trees tuned for `full` overfit with the two `rainfall` predictors, so always pass the set),
    "fast" uses `FAST_RF_PARAMS`. Make folds with `cv_folds(df, CV)` → `(cv, groups)` and pass both (`groups=groups`);
    hold-out splits use `holdout_split(df, CV)`. `CV = "block"` (50 km squares) is the default, because nearby events
    are similar and random folds overstate R² for new places. Notebook 3 tunes on training events only and scores on a
@@ -83,7 +83,8 @@ Stages:
    (`grid=spatial.block_grid(...)` for blocks, `shapes=spatial.area_shapes(scale)` for polygons). Offer a new
    variant as a setting or option, not as a copy of a notebook: `FutureFloodRiskSpatialVariation` switches scale with
    `SCALE`. `3_AnalyseResults/FIGURES.md` records which notebook, section and settings make each figure used in a
-   presentation or paper: add a line when a figure is used.
+   presentation or paper: add a line when a figure is used. Paper figures: a notebook with `SAVE_PAPER_FIGS = True` saves them with `save_paper_figure(name)` into the Overleaf
+   clone (`PAPER_FIG_DIR`); `Scripts/push_paper_figures.sh` sends them to Overleaf (the table is in `FIGURES.md`).
    `prep_for_modelling` (in `ModelData.py`) wraps `load_events`. Every analysis notebook loads through these; some deliberately use their own coarser bins or periods.
 
 `Old/` holds superseded and one-off notebooks, mirroring their original folders; `3_AnalyseResults/Diagnostics/` holds checks.

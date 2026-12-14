@@ -9,18 +9,25 @@
 # scan_member compares the raw and corrected daily totals of every land cell and day of one ensemble member. It saves the
 # "suspect" days (corrected total > SUSPECT_RATIO x raw and > BAD_MIN mm) and yearly counts of extreme values in BC_CHECK_DIR.
 # flag_events uses the suspect days to mark the events that include a bad day at their peak cell.
+#
+# Checks of the raw hourly rainfall (Diagnostics/EffectOfBCArtefacts): event_raw_peaks reads the raw rainfall at the peak cell and
+# hour of each event, and scan_raw_hourly counts the extreme hours of all land cells in the raw data of one member.
+# scan_daily_max compares the change of the annual maximum day in the raw and in the corrected data: does the correction keep the change of the extremes?
 # ----------------------------------------------------------------
 import glob, os
+import netCDF4
 import numpy as np
 import pandas as pd
 import xarray as xr
-from config import BC_DAILY_ROOT, UKCP_PR_ROOT, BC_CHECK_DIR
+from config import BC_DAILY_ROOT, UKCP_PR_ROOT, BC_CHECK_DIR, RAIN_CUBE_ROOT
 
 FIRST_YEAR, LAST_YEAR = 1991, 2080   # hydrological years in the corrected daily file (Dec 1990 - Nov 2080)
 BAD_RATIO, BAD_MIN = 10, 20          # a bad day: corrected total > BAD_RATIO x raw total and > BAD_MIN mm
 SUSPECT_RATIO = 3                    # days saved by the scan: corrected > SUSPECT_RATIO x raw and > BAD_MIN mm (so other limits can be tested)
 COUNT_LIMITS = [100, 300, 1000]      # mm/day: yearly counts of land cell-days above each limit, for raw and corrected data
 FILL_LIMIT = 1e10                    # values above this in the corrected daily file are fill values (sea cells)
+HOURLY_LIMITS = [20, 30, 50, 70, 100, 130]   # mm/hr: yearly counts of raw land cell-hours above each limit
+RAW_HOURLY_YEARS = list(range(1991, 2021)) + list(range(2051, 2081))   # hydrological years of the raw hourly scan (the two epochs)
 
 
 def bc_daily_year(ens, hydro_year):
@@ -112,3 +119,98 @@ def flag_events(events, suspects):
     out = events[keys].merge(per_event, on=keys, how='left')
     out['bc_artefact'] = out.bc_artefact.eq(True)
     return out
+
+
+# ----------------------------------------------------------------
+# Raw hourly rainfall: at the peak of each event, and the extreme hours of all land cells
+# ----------------------------------------------------------------
+
+def raw_hourly_file(ens, year, month):
+    """Path of the raw CPM hourly file of one calendar month (720 hours of the 360-day calendar)."""
+    return f"{UKCP_PR_ROOT}Hourly/5km/Ens_{ens}/pr_rcp85_land-cpm_uk_5km_{ens}_1hr_{year}{month:02d}01-{year}{month:02d}30.nc"
+
+
+def bc_hourly_file(ens, year, month):
+    """Path of the bias-corrected hourly file of one calendar month, which the events were found in."""
+    return f"{RAIN_CUBE_ROOT}{ens}/bc_pr_rcp85_land-cpm_uk_5km_{ens}_1hr_{year}{month:02d}01-{year}{month:02d}30.nc"
+
+
+def event_raw_peaks(events):
+    """For each event, at its peak cell and on the day of its peak hour (rainfall_peak_day):
+    raw_peak and bc_peak (raw and corrected rainfall in the peak hour, mm/hr), raw_day and bc_day (raw and corrected totals of the day, mm).
+    bc_peak must equal rainpeak_peak_value, and raw_peak x bc_day / raw_day must equal bc_peak: both test that the times and cells match.
+    Returns the event keys and these columns."""
+    xs, ys = grid()
+    xi, yi = pd.Series(np.arange(len(xs)), index=xs), pd.Series(np.arange(len(ys)), index=ys)
+    t = events['rainfall_peak_day']
+    ev = events[['catchment_num', 'ens', 'event_num']].assign(
+        year=[d.year for d in t], month=[d.month for d in t], day=[d.day for d in t], hour=[d.hour for d in t],
+        ix=xi[events['rainpeak_x_coord']].values, iy=yi[events['rainpeak_y_coord']].values)
+    ev['day_index'] = day_index(ev.year + (ev.month == 12), ev.month, ev.day)
+    out = []
+    for (ens, year, month), g in ev.groupby(['ens', 'year', 'month']):
+        raw_f, bc_f = netCDF4.Dataset(raw_hourly_file(ens, year, month)), netCDF4.Dataset(bc_hourly_file(ens, year, month))
+        bc_daily = netCDF4.Dataset(f"{BC_DAILY_ROOT}{ens}/1991_2080.nc")
+        for r in g.itertuples():
+
+            # The 24 hours of the peak day at the peak cell (the raw file has an ensemble_member dimension first)
+            h0 = (r.day - 1) * 24
+            raw = np.asarray(raw_f['pr'][0, h0:h0 + 24, r.iy, r.ix])
+            out.append((r.catchment_num, r.ens, r.event_num, raw[r.hour], float(bc_f['pr'][h0 + r.hour, r.iy, r.ix]),
+                        raw.sum(), float(bc_daily['pr'][r.day_index, r.iy, r.ix]) * 24))
+        for f in (raw_f, bc_f, bc_daily):
+            f.close()
+    return pd.DataFrame(out, columns=['catchment_num', 'ens', 'event_num', 'raw_peak', 'bc_peak', 'raw_day', 'bc_day'])
+
+
+def scan_raw_hourly(ens, years=RAW_HOURLY_YEARS):
+    """Extreme hours of the raw CPM hourly rainfall over all land cells of one member, independent of the event selection and of the
+    bias correction. Saves and returns a dict: 'land' (mask), 'years', 'annual_max' (array years x land cells, mm/hr) and 'counts'
+    (one row per year: land cell-hours above each HOURLY_LIMITS value)."""
+    out_fp = f"{BC_CHECK_DIR}raw_hourly_{ens}.pkl"
+    if os.path.exists(out_fp):
+        return pd.read_pickle(out_fp)
+    land = np.isfinite(bc_daily_year(ens, FIRST_YEAR)).all(0)
+
+    # The years done so far are saved after each year (out_fp + ".part"), so a stopped scan continues where it stopped
+    part_fp = out_fp + ".part"
+    annual_max, counts = pd.read_pickle(part_fp) if os.path.exists(part_fp) else ([], [])
+    for hy in years[len(counts):]:
+        mx, row = np.zeros(land.sum(), dtype='float32'), {'ens': ens, 'hydro_year': hy, **{f'over_{lim}': 0 for lim in HOURLY_LIMITS}}
+
+        # A hydrological year: December of the year before, then January to November
+        for year, month in [(hy - 1, 12)] + [(hy, m) for m in range(1, 12)]:
+            with netCDF4.Dataset(raw_hourly_file(ens, year, month)) as d:
+                v = np.asarray(d['pr'][0])[:, land]
+            mx = np.maximum(mx, v.max(0))
+            for lim in HOURLY_LIMITS:
+                row[f'over_{lim}'] += int((v > lim).sum())
+        annual_max.append(mx); counts.append(row)
+        pd.to_pickle((annual_max, counts), part_fp)
+    result = {'land': land, 'years': list(years), 'annual_max': np.array(annual_max), 'counts': pd.DataFrame(counts)}
+    os.makedirs(BC_CHECK_DIR, exist_ok=True)
+    pd.to_pickle(result, out_fp)
+    os.remove(part_fp)
+    return result
+
+
+def scan_daily_max(ens, years=RAW_HOURLY_YEARS):
+    """Annual maximum daily total (mm/day) of every land cell in the raw and in the corrected data of one member, in the two epochs.
+    The bad days (BAD_RATIO, BAD_MIN) are left out of both, so the result shows the correction of the normal days only.
+    Saves and returns a dict: 'land' (mask), 'years', 'raw_max' and 'bc_max' (arrays years x land cells), 'bad_days' (per year)."""
+    out_fp = f"{BC_CHECK_DIR}daily_max_{ens}.pkl"
+    if os.path.exists(out_fp):
+        return pd.read_pickle(out_fp)
+    land, raw_max, bc_max, n_bad = None, [], [], []
+    for hy in years:
+        bc, raw = bc_daily_year(ens, hy), raw_daily_year(ens, hy)
+        if land is None: land = np.isfinite(bc).all(0)
+        bc, raw = bc[:, land], raw[:, land]
+
+        # Leave the bad days out of both data sets, so that the two maxima come from the same days
+        bad = (bc > BAD_RATIO * raw) & (bc > BAD_MIN)
+        raw_max.append(np.where(bad, 0, raw).max(0)); bc_max.append(np.where(bad, 0, bc).max(0)); n_bad.append(int(bad.sum()))
+    result = {'land': land, 'years': list(years), 'raw_max': np.array(raw_max, dtype='float32'), 'bc_max': np.array(bc_max, dtype='float32'), 'bad_days': n_bad}
+    os.makedirs(BC_CHECK_DIR, exist_ok=True)
+    pd.to_pickle(result, out_fp)
+    return result

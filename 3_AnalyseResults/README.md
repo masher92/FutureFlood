@@ -4,6 +4,12 @@ All notebooks read the final event table (`FINAL_TABLE` in `2_ProcessEvents/conf
 Each notebook has a **Settings** cell at the top: change a setting there, not a copy of the notebook.
 `FIGURES.md` lists the figures used in presentations and papers, with the notebook, section and settings of each.
 
+## 0_Methods: figures that explain the method
+
+| Notebook | Question | Main settings |
+|---|---|---|
+| `MethodsFigure` | Figure 1 of the paper: the workflow from the event drivers to the research questions, one example event (rainfall with D50, 30 m flood map) and the landscape clusters | `EVENT`, `WINDOW` |
+
 ## 1_DriverChanges: how do the rainfall events and their conditions change?
 
 | Notebook | Question | Main settings |
@@ -25,7 +31,7 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 | Notebook | Question | Main settings |
 |---|---|---|
 | `FutureFloodRiskSpatialVariation` | Maps of the change in extreme-rainfall and severe-flood frequency, and where rainfall and flooding increase together or separately | `SCALE`, `PER`, `PER_AREA`, `SHOW_PCT`, `SHORT_EVENTS_ONLY` |
-| `FutureRiskByGroup` | For each cluster, region, city or ITL2 region: how do event frequency, intensity distribution, exceedance and flood burden change? | `BY`, `RAIN`, `OUTCOME`, `EXCEED_VARS`, `SPLIT_BY_LENGTH` |
+| `FutureRiskByGroup` | For each cluster, region, city or ITL2 region: how do event frequency, intensity distribution, exceedance and flood burden change, and what share of the total increase in events and in severe flood events falls in each group (4b)? | `BY`, `RAIN`, `OUTCOME`, `SEVERE`, `EXCEED_VARS`, `SPLIT_BY_LENGTH` |
 
 ## 4_RandomForest: what drives the flooding? (run in order)
 

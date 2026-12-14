@@ -3,11 +3,36 @@
 Where each important figure comes from. Find the figure here, open the notebook at the section given, and set the settings.
 Add a line when a figure goes into a paper or a presentation.
 
+## Paper (Overleaf)
+
+The paper is on Overleaf. Its git clone is `PAPER_DIR` in `config.py` (`FutureFlood/Paper/overleaf/`), and the figures are in its `figures/` folder.
+To update a figure:
+1. Set the settings below and `SAVE_PAPER_FIGS = True` in the notebook, then run it. `save_paper_figure` (`shared/plotting.py`) writes the file.
+2. From `Scripts/`, run `./push_paper_figures.sh`. It gets the latest text from Overleaf, then commits and pushes the changed figures.
+
+The file name includes the settings that change the figure, so a run with other settings makes a new file and does not replace the paper figure.
+`main.tex` includes a figure with `\includegraphics{figures/<name>}` (no extension).
+
+| Paper figure (`\fig` box in `main.tex`) | File in `figures/` | Notebook → section | Settings |
+|---|---|---|---|
+| Figure 1: methods overview (workflow, example event, landscape clusters; design of Jiang et al. 2024, Fig. 1) | `methods_overview.pdf` | `0_Methods/MethodsFigure` | `EVENT` (example event), `WINDOW`. Driver colours: `DRIVER_COLOURS` in `shared/plotting.py` |
+| Q1: change of the rainfall (a, b) and of the flooding (c, d), 2 × 2 (main text) | `change_maps_paper_catchment.png` | `3_FutureRisk/FutureFloodRiskSpatialVariation` → "Paper figure" | `SCALE = "catchment"` |
+| Q1: all change maps, both epochs and the change (supplement) | `change_maps_catchment_member_per_area.png` | `3_FutureRisk/FutureFloodRiskSpatialVariation` → "Change maps" | `SCALE = "catchment"`, `PER = "member"`, `PER_AREA = True`, `PAGE_SIZE = True` (drawn at the size of a page) |
+| Q1 check: the same maps on equal 30 km blocks (supplement) | `change_maps_paper_block.png`, `change_maps_block_member.png` | `3_FutureRisk/FutureFloodRiskSpatialVariation` | `SCALE = "block"`, `BLOCK = 30_000`, `PER = "member"` |
+| Q2: observed against predicted flooding, random forest with the rainfall magnitude only (a) and all predictors (b) | `observed_predicted_rainfall_full.png` | `4_RandomForest/1. CompareModels` → "Observed against predicted flooding" | `COMPARE = "predictors"`, `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"` |
+| Q2: cross-validated grouped SHAP and permutation importance | `importance_groups_cv_full.pdf` | `4_RandomForest/4. EvaluateAndExplain` → section 5 (the grouped plot) | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"` |
+| Q3: map of the 7 landscape clusters | `cluster_map.pdf` | `2_ProcessEvents/6.ClusterAnalysis` → "Plot" | — |
+| Q3: mean flooding per intensity bin for each cluster | `flood_response_cluster.pdf` | `2_FloodResponse/FloodResponseCurves` → "1. Flood response curves" | `LINES = "cluster"`, `PANELS = None`, `PANEL_HEIGHT = 3.7`, `FIG_WIDTH = 3.6`, `LEGEND_LOC = "upper left"`, `SHOW_TITLE = False` (the printed size) |
+| Q3: model response curves per cluster | `model_response_by_cluster_full.pdf` | `4_RandomForest/4b. EvaluateAndExplainByCluster` → section 2 | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"` |
+| Q4: timing slope per cluster (candidate main figure) | `timing_slopes_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "3d" | `BY = "cluster"`, `TIMING = "d50"` (the defaults) |
+| Q4 supplement: flooding left after the rainfall against D50 | `timing_residuals_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "3c" | as above |
+| Q4 supplement: comparison of the timing metrics | `timing_metrics_cluster.pdf` | `2_FloodResponse/StormTimingEffect` → "3e" | as above |
+
 ## Presentation: `S05_05_Asher_DecouplingRainfall.pptx` (in `Scripts/Presentations/`)
 
 | Slides | Figure | Notebook → section | Settings / notes |
 |---|---|---|---|
-| 2, 24 | Change in extreme-rainfall frequency and severe-flood frequency, catchment maps (change panels) | `3_FutureRisk/FutureFloodRiskSpatialVariation` → "Change maps" | `SCALE = "catchment"`, `PER = "total"`, `MEAN_SEVERE_ONLY = True`. The slides add the 12 members together: one member is 1/12 of these values. The slides used the old epochs (start years), so the values now differ by a few percent. Original: `Old/3_AnalyseResults/3_FutureRisk/FutureFloodRiskSpatialVariation-Copy1` |
+| 2, 24 | Change in extreme-rainfall frequency and severe-flood frequency, catchment maps (change panels) | `3_FutureRisk/FutureFloodRiskSpatialVariation` → "Presentation figure (slide 2)" | `SCALE = "catchment"`, `PER = "total"` (as on the slides) or `"member"`, `SAVE_SLIDE_FIGS = True`: saves `slide2_change_rain_flood_{SCALE}_{PER}.png` into `SLIDE_FIG_DIR` (`Data/SlideFigures/`). The current slides still include the events of the bias-correction errors (false increase in the Western Isles and the NW Highlands); the new figure does not. Original: `Old/3_AnalyseResults/3_FutureRisk/FutureFloodRiskSpatialVariation-Copy1` |
 | 16–18 | Predicted vs observed flooding: rainfall only (R² 0.16) and all variables (R² 0.79) | `4_RandomForest/1. CompareModels` → "Observed against predicted flooding" | `PRESENTATION = True`; `PREDICTORS = "rainfall"`, then `"core"`; `MODEL_SETTINGS = "fast"`, `CV = "random"` (the slides used random folds). `4. EvaluateAndExplain` → "3b. Compare predictor sets" gives all scores in one run. Original: `Old/3_AnalyseResults/4_RandomForest/1. Fit_RF_AllVars-Copy1` |
 | 19–20 | Mean SHAP bars, coloured as landscape / rainfall magnitude / other rainfall | `4_RandomForest/4. EvaluateAndExplain` → "4.d" (one split, as on the slides). Report section 5 (cross-validated) instead | The slides used a predictor list with `rainfall_before_peak_pct` (R² 0.79). The `"full"` set in `PREDICTOR_SETS` differs (R² 0.82) |
 | 22–23 | Map of the 7 landscape clusters | `2_ProcessEvents/6.ClusterAnalysis` → "Run the analysis with the optimal number of clusters" → "Plot" | `cluster_7`. The slides show the old four-variable clusters (`5km_cluster_4var.pkl`); the notebook now makes the slope and FUmax clusters |

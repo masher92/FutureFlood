@@ -7,7 +7,9 @@ from spatial import add_geometries
 
 # ── Shared definitions: change here, not in notebooks ─────────────────────────────
 MAX_PLAUSIBLE_INTENSITY = 130    # mm/hr; events with a higher peak are treated as unphysical and dropped
-DROP_BC_ARTEFACTS = True         # True: drop the events with a bad day in the bias-corrected rainfall (bc_artefact, step 7b; Diagnostics/BiasCorrectionArtefacts)
+# True: drop the events with a bad day in the bias-corrected rainfall (bc_artefact, step 7b; Diagnostics/BiasCorrectionArtefacts).
+# The environment variable FF_DROP_BC_ARTEFACTS=0 keeps them for one run, e.g. run_all_results.py --with-bc-artefacts, to compare the results with the old version.
+DROP_BC_ARTEFACTS = os.environ.get("FF_DROP_BC_ARTEFACTS", "1") == "1"
 DATA_TAG = "_noBC" if DROP_BC_ARTEFACTS else ""   # added to the names of saved model results, so that results with and without these events stay apart
 MIN_FLOODED_AREA = 0.1           # 10 cm flooded area below which an event counts as "no flooding"
 # Epochs and periods are hydrological years (1 Dec - 30 Nov, named by the year they end), 30 years each; the data covers 1991-2080.

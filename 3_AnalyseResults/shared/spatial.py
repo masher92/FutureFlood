@@ -47,7 +47,7 @@ SCALES = {"block": ["gx", "gy"], "region": ["geo_region"], "catchment": ["catchm
 def area_stats(df, val, scale="block", thresholds=(), per="member", mean_above=None, per_area=False, both_epochs=True, base="1990-2020",
                fut="2050-2080", block=25_000, min_events=10, yrs=30, x="rainpeak_x_coord", y="rainpeak_y_coord", ens="ens_num", epoch="epoch"):
     """Per spatial unit and epoch: events/yr ("freq"), mean and max of val, and events/yr above each threshold ("freq_sev"; "n_sev" holds
-    the epoch totals). scale: "block" (block x block m squares, indexed gx, gy), "region" (geo_region) or "catchment" (catchment_num).
+    the epoch totals; "count_sev" the counts per unit). scale: "block" (block x block m squares, indexed gx, gy), "region" (geo_region) or "catchment" (catchment_num).
     per="member": events/yr of one ensemble member (the member mean); per="total": all members added together. mean_above: average only
     events with val above it. per_area: events/yr per 1000 km2 of the unit. Units need min_events in the baseline (and future, if both_epochs)."""
     if scale not in SCALES or per not in ("member", "total"): raise ValueError(f"scale must be one of {list(SCALES)}, per 'member' or 'total'")
@@ -63,10 +63,10 @@ def area_stats(df, val, scale="block", thresholds=(), per="member", mean_above=N
     def rate(cnt): return cnt.div(exposure, axis=1).div(area, axis=0).loc[keep]
     mean = g["mean"] if mean_above is None else d[d[val] > mean_above].groupby(keys)[val].mean().unstack(epoch).reindex(g.index)
     out = {"freq": rate(g["count"].reindex(columns=cols).fillna(0)), "mean": mean.reindex(columns=cols).loc[keep],
-           "max": g["max"].reindex(columns=cols).loc[keep], "freq_sev": {}, "n_sev": {}}
+           "max": g["max"].reindex(columns=cols).loc[keep], "freq_sev": {}, "n_sev": {}, "count_sev": {}}
     for thr in thresholds:
         cnt = d[d[val] > thr].groupby(keys).size().unstack(epoch).reindex(index=g.index, columns=cols).fillna(0)
-        out["freq_sev"][thr], out["n_sev"][thr] = rate(cnt), cnt.sum()  # totals are before the keep mask
+        out["freq_sev"][thr], out["n_sev"][thr], out["count_sev"][thr] = rate(cnt), cnt.sum(), cnt.loc[keep]  # totals are before the keep mask
     return out
 
 def area_shapes(scale):

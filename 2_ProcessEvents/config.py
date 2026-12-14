@@ -30,10 +30,17 @@ ITL2_SHP        = DATA_DIR + "ITL2_JAN_2021_UK_BGC/ITL2_JAN_2021_UK_BGC_V2.shp" 
 # Random forest outputs (3_AnalyseResults/4_RandomForest). FF_MODEL_DIR, set by check_notebooks.py, sends them to a test folder instead.
 import os
 MODEL_DIR       = os.environ.get("FF_MODEL_DIR", DATA_DIR + "Models/")   # final models (notebook 5)
-TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params.json"                     # tuned parameters (written by notebook 3)
+TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params_{predictors}.json"        # tuned parameters of each predictor set (written by notebook 3; fill in with .format)
 EVAL_DIR        = MODEL_DIR + "evaluation/"                              # metrics and importances of each evaluation run (notebooks 4, 4b)
 EVAL_CACHE_DIR  = EVAL_DIR + "cache/"                                    # saved slow results, read again when RECOMPUTE = False
 BC_CHECK_DIR    = DATA_DIR + "BiasCorrectionCheck/"                     # scan of the bias-corrected daily rainfall (BiasCorrectionFunctions.scan_member)
+BC_RESULTS_DIR  = DATA_DIR + "ResultsWithAndWithoutBC/"                 # every analysis notebook run without and with the bias-correction errors (run_all_results.py)
+
+# Paper figures: the figures/ folder of the clone of the Overleaf project (push them with Scripts/push_paper_figures.sh).
+# FF_PAPER_FIG_DIR, set by check_notebooks.py, sends them to a test folder instead.
+PAPER_DIR       = "/scratch/hydro4/users/kv25483/FutureFlood/Paper/overleaf/"
+PAPER_FIG_DIR   = os.environ.get("FF_PAPER_FIG_DIR", PAPER_DIR + "figures/")
+SLIDE_FIG_DIR   = os.environ.get("FF_SLIDE_FIG_DIR", DATA_DIR + "SlideFigures/")   # presentation figures (PNG), saved by save_slide_figure
 
 # ── External inputs (other people's folders: read-only) ─────────────────────────
 LA_FF            = "/scratch/hydro4/users/la17355/FUTURE-FLOOD/"

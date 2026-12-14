@@ -9,6 +9,9 @@ import matplotlib.pyplot as plt
 from scipy.cluster.hierarchy import linkage, fcluster
 from scipy.spatial.distance import squareform
 from matplotlib.patches import Patch
+import os, sys
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../shared'))
+from plotting import save_paper_figure, var_label, VARIABLE_LABELS, PAPER_WIDTH
 
 ShapGroupResult = namedtuple("ShapGroupResult", ["summary", "shap_df", "group_shap_df", "X_shap"])
 def SHAP_values_with_groups(rf, X_test, individual_variables, variable_groups, SEED, subset_size=None):
@@ -120,34 +123,27 @@ def find_correlations(subset_early, TARGET, pi_df, grouped_variables):
     return predictor_corr
 
 
-def plot_importance_scores(pi_df, shap_df, predictor_corr_df):
-    fig, axes = plt.subplots(1, 2, figsize=(16, max(6, len(pi_df) * 0.32)))
+def plot_importance_scores(pi_df, shap_df, predictor_corr_df, save_as=None, fontsize=8):
+    """Permutation importance (a) and mean |SHAP| (b) of each predictor or group, side by side, coloured by the sign of the Spearman
+    correlation with the target. The figure is made at the width of the paper text (PAPER_WIDTH), so its text is printed at fontsize.
+    The column names are shown by their readable names (var_label). save_as: name of the paper figure (save_paper_figure), or None."""
+    fig, axes = plt.subplots(1, 2, figsize=(PAPER_WIDTH, max(3.2, len(pi_df) * 0.22 + 1)), layout="constrained")
+    panels = [(pi_df.sort_values("PI_mean"), "PI_mean", "PI_sd", "Drop in held-out R²", "(a) Permutation importance"),
+              (shap_df.sort_values("SHAP_mean_abs"), "SHAP_mean_abs", None, "Mean absolute SHAP value", "(b) SHAP importance")]
+    for ax, (d, col, err, xlabel, title) in zip(axes, panels):
+        names = [var_label(p, units=False) for p in d["predictor"]]
+        ax.barh(names, d[col], xerr=d[err] if err else None, capsize=2, error_kw=dict(lw=0.8), color=[corr_colour(p, predictor_corr_df) for p in d["predictor"]])
+        ax.axvline(0, color="black", linewidth=0.8)
+        ax.set_xlabel(xlabel, fontsize=fontsize); ax.set_title(title, loc="left", fontsize=fontsize + 1); ax.tick_params(labelsize=fontsize)
+        ax.spines[["top", "right"]].set_visible(False)
 
-    # Permutation importance
-    plot_pi = pi_df.sort_values("PI_mean")
+    # Shared legend under the panels
+    legend_handles = [Patch(color="steelblue", label="Positive correlation with flooding"), Patch(color="indianred", label="Negative correlation"),
+                      Patch(color="grey", label="No correlation")]
+    fig.legend(handles=legend_handles, loc="outside lower center", ncol=3, fontsize=fontsize, frameon=False)
 
-    axes[0].barh(plot_pi["predictor"], plot_pi["PI_mean"],xerr=plot_pi["PI_sd"], capsize=2,
-                 color=[corr_colour(p, predictor_corr_df) for p in plot_pi["predictor"]])
-    axes[0].axvline(0, color="black", linewidth=0.8)
-    axes[0].set_xlabel("Drop in held-out R²")
-    axes[0].set_title("Permutation importance")
-
-    # Individual SHAP importance
-    plot_shap = shap_df.sort_values("SHAP_mean_abs")
-
-    axes[1].barh(plot_shap["predictor"], plot_shap["SHAP_mean_abs"],
-        color=[corr_colour(p, predictor_corr_df) for p in plot_shap["predictor"]])
-    axes[1].set_xlabel("Mean absolute SHAP value")
-    axes[1].set_title("Individual SHAP importance")
-
-    # Shared legend
-    legend_handles = [Patch(color="steelblue", label="Positive Spearman correlation"),
-                      Patch(color="indianred", label="Negative Spearman correlation"),
-        Patch(color="grey", label="Zero / undefined correlation")]
-
-    fig.legend(handles=legend_handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.02))
-
-    fig.tight_layout(rect=[0, 0.04, 1, 1])
+    # save_as: name of the paper figure (save_paper_figure), or None
+    if save_as: save_paper_figure(save_as, fig)
     plt.show()
     
 def groups_hierarchical(corr, thresh, method="average", min_size=1):
@@ -280,8 +276,7 @@ def name_groups(multi, corr, anchors=GROUP_ANCHORS):
 
 
 # Presentation labels and colours of the SHAP bar chart (slides 19-20)
-PREDICTOR_LABELS = {"rainpeak_peak_value": "Peak rainfall intensity", "rainfall_before_peak_pct": "% of rainfall before peak",
-                    "rainpeak_sm_day_before_onset": "Soil moisture day before event", "random_variable": "Random variable"}
+PREDICTOR_LABELS = {**{c: var_label(c, units=False) for c in VARIABLE_LABELS}, "rainfall_before_peak_pct": "% of rainfall before peak"}
 CLASS_COLOURS = {"indianred": ["Soil water-storing capacity", "Cell slope", "Cell elevation"], "seagreen": ["Total event rainfall", "Peak rainfall intensity"],
                  "orange": ["% of rainfall before peak", "Rainfall temporal loading"]}
 
