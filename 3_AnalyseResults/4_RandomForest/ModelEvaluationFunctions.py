@@ -123,24 +123,30 @@ def find_correlations(subset_early, TARGET, pi_df, grouped_variables):
     return predictor_corr
 
 
-def plot_importance_scores(pi_df, shap_df, predictor_corr_df, save_as=None, fontsize=8):
-    """Permutation importance (a) and mean |SHAP| (b) of each predictor or group, side by side, coloured by the sign of the Spearman
-    correlation with the target. The figure is made at the width of the paper text (PAPER_WIDTH), so its text is printed at fontsize.
-    The column names are shown by their readable names (var_label). save_as: name of the paper figure (save_paper_figure), or None."""
-    fig, axes = plt.subplots(1, 2, figsize=(PAPER_WIDTH, max(3.2, len(pi_df) * 0.22 + 1)), layout="constrained")
-    panels = [(pi_df.sort_values("PI_mean"), "PI_mean", "PI_sd", "Drop in held-out R²", "(a) Permutation importance"),
-              (shap_df.sort_values("SHAP_mean_abs"), "SHAP_mean_abs", None, "Mean absolute SHAP value", "(b) SHAP importance")]
-    for ax, (d, col, err, xlabel, title) in zip(axes, panels):
+def plot_importance_scores(pi_df, shap_df, predictor_corr_df, save_as=None, fontsize=8, panels=("pi", "shap")):
+    """Permutation importance and mean |SHAP| of each predictor or group, coloured by the sign of the Spearman correlation with the
+    target. panels: which of the two to show, side by side ("pi", "shap"). The figure is made at the width of the paper text
+    (PAPER_WIDTH; one panel: 0.65 of it, printed at that width), so its text is printed at fontsize. The column names are shown by their readable
+    names (var_label). save_as: name of the paper figure (save_paper_figure), or None."""
+    options = {"pi": (pi_df, "PI_mean", "PI_sd", "Drop in held-out R²", "Permutation importance"),
+               "shap": (shap_df, "SHAP_mean_abs", None, "Mean absolute SHAP value\n(percentage points of flooding)", "SHAP importance")}
+    width = PAPER_WIDTH if len(panels) > 1 else 0.65 * PAPER_WIDTH
+    fig, axes = plt.subplots(1, len(panels), figsize=(width, max(3.2, len(shap_df) * 0.22 + 1)), layout="constrained", squeeze=False)
+    for k, (ax, key) in enumerate(zip(axes[0], panels)):
+        d, col, err, xlabel, title = options[key]; d = d.sort_values(col)
         names = [var_label(p, units=False) for p in d["predictor"]]
         ax.barh(names, d[col], xerr=d[err] if err else None, capsize=2, error_kw=dict(lw=0.8), color=[corr_colour(p, predictor_corr_df) for p in d["predictor"]])
         ax.axvline(0, color="black", linewidth=0.8)
-        ax.set_xlabel(xlabel, fontsize=fontsize); ax.set_title(title, loc="left", fontsize=fontsize + 1); ax.tick_params(labelsize=fontsize)
+        ax.set_xlabel(xlabel, fontsize=fontsize); ax.tick_params(labelsize=fontsize)
         ax.spines[["top", "right"]].set_visible(False)
+
+        # Panel titles only when there is more than one panel
+        if len(panels) > 1: ax.set_title(f"({'abcd'[k]}) {title}", loc="left", fontsize=fontsize + 1)
 
     # Shared legend under the panels
     legend_handles = [Patch(color="steelblue", label="Positive correlation with flooding"), Patch(color="indianred", label="Negative correlation"),
                       Patch(color="grey", label="No correlation")]
-    fig.legend(handles=legend_handles, loc="outside lower center", ncol=3, fontsize=fontsize, frameon=False)
+    fig.legend(handles=legend_handles, loc="outside lower center", ncol=3 if len(panels) > 1 else 1, fontsize=fontsize, frameon=False)
 
     # save_as: name of the paper figure (save_paper_figure), or None
     if save_as: save_paper_figure(save_as, fig)

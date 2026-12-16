@@ -30,7 +30,9 @@ RUNS = {
     "timing":         (A + "2_FloodResponse/StormTimingEffect.ipynb", {"BY": '"cluster"', "TIMING": '"d50"'}, False),
     "observed":       (A + "4_RandomForest/1. CompareModels.ipynb", {"COMPARE": '"predictors"', "PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True),
     "importance":     (A + "4_RandomForest/4. EvaluateAndExplain.ipynb", {"PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True),
-    "model_response": (A + "4_RandomForest/4b. EvaluateAndExplainByCluster.ipynb", {"PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True)}
+    "model_response": (A + "4_RandomForest/4b. EvaluateAndExplainByCluster.ipynb", {"PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True),
+    "future_change":  (A + "4_RandomForest/5. FinalModel_PredictFuture.ipynb", {"PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"', "SHAP_SAMPLE": "10000",
+                                                                               "SCALE": '"catchment"', "SAVE": "False"}, True)}
 
 
 def run_notebook(path, settings, optional=(), timeout=None):
