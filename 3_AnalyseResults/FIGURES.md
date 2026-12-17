@@ -27,13 +27,14 @@ The file name includes the settings that change the figure, so a run with other 
 | Q3: model response curves per cluster: peak intensity, total rainfall, soil moisture and D50 | `model_response_by_cluster_full.pdf` | `4_RandomForest/4b. EvaluateAndExplainByCluster` → section 2 | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"`, `MOVE_TOGETHER_RHO = 0.6`, `CURVE_FIGURES` |
 | Q3 supplement: high- against low-intensity storms with the same total rain and duration, per cluster | `intensity_effect_cluster.pdf` | `2_FloodResponse/FloodResponseCurves` → "1b" | `LINES = "cluster"`, `SAVE_PAPER_FIGS = True` |
 | Q3 supplement: intensity slope per cluster (the regression test) | `intensity_slopes_full.pdf` | `4_RandomForest/4b. EvaluateAndExplainByCluster` → section 3 | `PREDICTORS = "full"`, `SAVE_PAPER_FIGS = True` |
-| Q5: share of each driver group in the change of the mean flooding per event (main text) | `shap_change_full.pdf` | `4_RandomForest/5. FinalModel_PredictFuture` → section 6 | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"`, `SHAP_SAMPLE = 10000` |
-| Q5 check: observed − predicted future flooding per catchment, baseline model (supplement) | `future_residual_catchment.pdf` | `4_RandomForest/5. FinalModel_PredictFuture` → section 5 | `SCALE = "catchment"` |
 | Q4: early, middle and late storms per peak-intensity bin, per cluster, with a pre-wetted example pair (cluster 1) | `timing_early_late_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "1" | `BY = "cluster"`, `TIMING = "d50"`, `EXAMPLE_GROUP = 1`, `PREWET_SHARE = (10, 25)`, `SAVE_PAPER_FIGS = True` |
 | Q4 supplement: timing effect within short, middle and long storms | `timing_by_duration_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "2" | `BY = "cluster"`, `TIMING = "d50"`, `DURATION_CLASSES = 3`, `SAVE_PAPER_FIGS = True` |
 | Q4 supplement: timing slope per cluster (the regression test) | `timing_slopes_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "3d" | `BY = "cluster"`, `TIMING = "d50"` (the defaults) |
 | Q4 supplement: flooding left after the rainfall against D50 | `timing_residuals_cluster_d50.pdf` | `2_FloodResponse/StormTimingEffect` → "3c" | as above |
 | Q4 supplement: comparison of the timing metrics | `timing_metrics_cluster.pdf` | `2_FloodResponse/StormTimingEffect` → "3e" | as above |
+| Q5: share of the events and change in the flooding per event in each cluster, and over GB split into the change within the clusters and the shift of the events | `flooding_per_event_by_cluster.pdf` | `4_RandomForest/5. FinalModel_PredictFuture` → "6b" | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"`, `SAVE_PAPER_FIGS = True` |
+| Q5: share of each driver group in the change of the mean flooding per event (main text) | `shap_change_full.pdf` | `4_RandomForest/5. FinalModel_PredictFuture` → section 6 | `PREDICTORS = "full"`, `MODEL_SETTINGS = "tuned"`, `SHAP_SAMPLE = 10000` |
+| Q5 check: observed − predicted future flooding per catchment, baseline model (supplement) | `future_residual_catchment.pdf` | `4_RandomForest/5. FinalModel_PredictFuture` → section 5 | `SCALE = "catchment"` |
 
 ## Presentation: `S05_05_Asher_DecouplingRainfall.pptx` (in `Scripts/Presentations/`)
 
