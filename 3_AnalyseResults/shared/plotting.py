@@ -294,15 +294,19 @@ def plot_ecdf(df, col, by, groups, colours, xlabel=None, name=str, ncols=7):
 
 def plot_group_slopes(absolute, relative, colours=None, xlabels=("Absolute effect", "% more flooding"), title=None, titles=("Absolute effect", "Relative effect"),
                       figsize=None):
-    """Two panels with the slope and 95% interval of each group. colours: one colour per row (default dark grey).
-    figsize: default 11 inches wide; for a paper figure, (PAPER_WIDTH, ...) with plt.rc_context(PAPER_RC)."""
-    colours = colours or ["#333333"] * len(absolute)
-    fig, axes = plt.subplots(1, 2, figsize=figsize or (11, 0.45 * len(absolute) + 1.8), sharey=True)
-    for ax, t, xl, panel in zip(axes, (absolute, relative), xlabels, titles):
+    """Panels with the slope and 95% interval of each group: absolute and relative, or only relative when absolute is None (the paper uses
+    % only). colours: one colour per row (default dark grey). figsize: default 11 inches wide (one panel: 6); for a paper figure,
+    (PAPER_WIDTH, ...) with plt.rc_context(PAPER_RC)."""
+    panels = [(t, xl, pt) for t, xl, pt in zip((absolute, relative), xlabels, titles) if t is not None]
+    n = len(panels[0][0]); colours = colours or ["#333333"] * n
+    fig, axes = plt.subplots(1, len(panels), figsize=figsize or (11 if len(panels) == 2 else 6, 0.45 * n + 1.8), sharey=True, squeeze=False)
+    axes = axes[0]
+    for ax, (t, xl, pt) in zip(axes, panels):
         for i, (lab, r) in enumerate(t.iterrows()):
             ax.plot([r.lo, r.hi], [i, i], color=colours[i], lw=2.5); ax.scatter(r.slope, i, s=60, color=colours[i], zorder=3)
-        ax.axvline(0, c="k", lw=0.8); ax.set_xlabel(xl); ax.set_title(panel)
-    axes[0].set_yticks(range(len(absolute))); axes[0].set_yticklabels(absolute.index); axes[0].invert_yaxis()
+        ax.axvline(0, c="k", lw=0.8); ax.set_xlabel(xl)
+        if pt: ax.set_title(pt)
+    axes[0].set_yticks(range(n)); axes[0].set_yticklabels(panels[0][0].index); axes[0].invert_yaxis()
     if title: fig.suptitle(title, y=1.02)
     plt.tight_layout()
     return fig
