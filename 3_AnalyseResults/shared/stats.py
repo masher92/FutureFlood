@@ -108,6 +108,29 @@ def group_slopes(df, var, outcome, by, controls, step=1.0, groups=None, name=str
 
 
 # ----------------------------------------------------------------
+# Effect of one class against another with the same mix of other drivers (used for intensity and timing, Q3 and Q4)
+# ----------------------------------------------------------------
+
+def stratified_effect(df, col, low, high, outcome, strata, min_n=5):
+    """% more `outcome` in the events of class `high` than in those of class `low` (values of column `col`), with both classes weighted
+    to the same mix of `strata` (columns of strata classes, e.g. total rainfall and duration). Only strata with at least `min_n` events
+    of each class count; each stratum is weighted by its number of events of the two classes."""
+    t = df[df[col].isin([low, high])].groupby([*strata, col], observed=True)[outcome].agg(["mean", "size"]).unstack(col)
+    t = t[(t[("size", low)] >= min_n) & (t[("size", high)] >= min_n)]
+    w = t[("size", low)] + t[("size", high)]
+    return 100 * ((t[("mean", high)] * w).sum() / (t[("mean", low)] * w).sum() - 1)
+
+def block_interval(df, stat, size=50_000, n=200, seed=0, x="rainpeak_x_coord", y="rainpeak_y_coord"):
+    """95% interval of stat(df) from resampling whole `size` x `size` m squares of the peak cell (with replacement), because
+    nearby events are not independent. stat: a function of a DataFrame that returns a number."""
+    rng = np.random.default_rng(seed)
+    idx = df.groupby([(df[x] // size).astype(int), (df[y] // size).astype(int)]).indices
+    keys = list(idx)
+    out = [stat(df.iloc[np.concatenate([idx[keys[k]] for k in rng.integers(0, len(keys), len(keys))])]) for _ in range(n)]
+    return np.nanpercentile(out, [2.5, 97.5])
+
+
+# ----------------------------------------------------------------
 # Which landscape properties change the slope? (continuous version of group_slopes)
 # ----------------------------------------------------------------
 

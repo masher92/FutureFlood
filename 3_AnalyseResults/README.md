@@ -22,7 +22,7 @@ Each notebook has a **Settings** cell at the top: change a setting there, not a 
 
 | Notebook | Question | Main settings |
 |---|---|---|
-| `FloodResponseCurves` | How does flooding increase with rainfall intensity, for each group (period, cluster, region, season, …), and does this change over time? | `OUTCOME`, `LINES`, `PANELS`, `X` |
+| `FloodResponseCurves` | How does flooding increase with rainfall intensity, for each group (period, cluster, region, season, …), and does this change over time? Section 1b: how much more intense storms flood than less intense storms with the same total rain and duration (Q3; the same method as the timing effect in `StormTimingEffect`). | `OUTCOME`, `LINES`, `PANELS`, `X` |
 | `RainfallFloodCoupling` | How closely does flooding follow the rainfall in each place, does this change (section 2b: with the same rainfall distribution in both epochs), and which rainfall duration does it follow most closely? | `SCALE`, `RAIN`, `METRIC`, `FLOODED_ONLY`, `COMPARE_EPOCHS`, `MATCH_BIN` |
 | `StormTimingEffect` | Do storms that peak late flood more than storms with the same rainfall that peak early, and does this differ between landscapes? Section 1: the paper figure (early, middle and late storms per intensity bin, a pre-wetted example pair) and the split of the late storms by the rain before their peak; section 2: the same test within short, middle and long storms. Section 3f: which landscape properties change the timing effect | `TIMING`, `BY`, `UNIMODAL_ONLY`, `MIN_LENGTH`, `STEP`, `MODIFIERS` |
 
