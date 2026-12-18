@@ -24,7 +24,7 @@ FINAL_TABLE     = OUT_DIR + "all_catchments_final.pkl"                   # the t
 CLUSTER_MAP     = OUT_DIR + "5km_cluster.pkl"                            # 5 km landscape clusters (step 6): one row per cell
 # Which clustering the analysis uses: a column of CLUSTER_MAP (cluster_4 ... cluster_7; step 7 adds all of them to the events).
 # FF_CLUSTER_COL=cluster_5 sets it for one run without changing this file.
-CLUSTER_COL     = os.environ.get("FF_CLUSTER_COL", "cluster_7")
+CLUSTER_COL     = os.environ.get("FF_CLUSTER_COL", "cluster_5")
 SOIL_STATIC_DIR = DATA_DIR + "SoilStaticVariables/"
 SOIL_INFO_DIR   = DATA_DIR + "SoilInfo/"
 CATCHMENT_SHP   = DATA_DIR + "CatchmentShapefiles/hyd_areas_GB_with_subcatchments.shp"

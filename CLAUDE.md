@@ -37,7 +37,7 @@ Stages:
    5. `5.AddTopography+LandCoverStats` → `all_catchments_with_topo.pkl`
    6. `6.ClusterAnalysis` → 5 km landscape clusters from mean slope and FUmax (`5km_cluster.pkl`, saved only when `SAVE_CLUSTERS = True`; the clusters before Dec 2026 used four variables and are kept as `*_4var.pkl`, so old cluster numbers don't match)
    7. `7.AddClusters` → add-on table `event_clusters.pkl` with every clustering (`cluster_4` … `cluster_7`); the analysis uses the one named by
-      `CLUSTER_COL` in `config.py` (default `cluster_7`; `FF_CLUSTER_COL=cluster_5` for one run), so never write a cluster column name in a notebook
+      `CLUSTER_COL` in `config.py` (default `cluster_5` since 18 Dec 2026, before that `cluster_7`; `FF_CLUSTER_COL=cluster_7` for one run), so never write a cluster column name in a notebook
    7b. `7b.FlagBiasCorrectionArtefacts` → add-on table `event_bc_artefacts.pkl` (`bc_artefact`, `bc_max_ratio`): events with a bad day in the
        bias-corrected daily rainfall at their peak cell (logic in `BiasCorrectionFunctions.py`; the daily scan is saved in `BC_CHECK_DIR`;
        see `Diagnostics/BiasCorrectionArtefacts`). `load_events()` drops them when `DROP_BC_ARTEFACTS = True` in `shared/load.py` (the default since Dec 2026; saved model results then end in `DATA_TAG` = `_noBC`; `Diagnostics/EffectOfBCArtefacts` compares the results with and without them; `FF_DROP_BC_ARTEFACTS=0` keeps them for one run, and `run_all_results.py [--with-bc-artefacts]` runs every analysis notebook without or with them and saves the executed notebooks and figures in `BC_RESULTS_DIR`, to compare the two sets; it skips the tuning, so both sets use the same tuned parameters)
