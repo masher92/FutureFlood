@@ -13,6 +13,8 @@
 # Checks of the raw hourly rainfall (Diagnostics/EffectOfBCArtefacts): event_raw_peaks reads the raw rainfall at the peak cell and
 # hour of each event, and scan_raw_hourly counts the extreme hours of all land cells in the raw data of one member.
 # scan_daily_max compares the change of the annual maximum day in the raw and in the corrected data: does the correction keep the change of the extremes?
+# scan_ratio_histogram counts all wet land cell-days in 2D histograms of the daily total against the corrected / raw ratio, to see whether
+# the bad days are a separate population and where the limit between them and the normal days is.
 # ----------------------------------------------------------------
 import glob, os
 import netCDF4
@@ -28,6 +30,9 @@ COUNT_LIMITS = [100, 300, 1000]      # mm/day: yearly counts of land cell-days a
 FILL_LIMIT = 1e10                    # values above this in the corrected daily file are fill values (sea cells)
 HOURLY_LIMITS = [20, 30, 50, 70, 100, 130]   # mm/hr: yearly counts of raw land cell-hours above each limit
 RAW_HOURLY_YEARS = list(range(1991, 2021)) + list(range(2051, 2081))   # hydrological years of the raw hourly scan (the two epochs)
+TOTAL_EDGES = np.logspace(-2, 6, 161)   # mm/day: bins of the daily total in the ratio histograms (20 per factor of 10)
+RATIO_EDGES = np.logspace(-3, 6, 181)   # bins of the corrected / raw ratio in the ratio histograms (20 per factor of 10)
+RAW_WET = 0.01                         # mm/day: smallest raw total in the ratio histograms (below it the ratio has no meaning)
 
 
 def bc_daily_year(ens, hydro_year):
@@ -211,6 +216,40 @@ def scan_daily_max(ens, years=RAW_HOURLY_YEARS):
         bad = (bc > BAD_RATIO * raw) & (bc > BAD_MIN)
         raw_max.append(np.where(bad, 0, raw).max(0)); bc_max.append(np.where(bad, 0, bc).max(0)); n_bad.append(int(bad.sum()))
     result = {'land': land, 'years': list(years), 'raw_max': np.array(raw_max, dtype='float32'), 'bc_max': np.array(bc_max, dtype='float32'), 'bad_days': n_bad}
+    os.makedirs(BC_CHECK_DIR, exist_ok=True)
+    pd.to_pickle(result, out_fp)
+    return result
+
+
+def scan_ratio_histogram(ens, years=RAW_HOURLY_YEARS):
+    """Count all land cell-days of one member with a raw total of at least RAW_WET mm in two 2D histograms, one per epoch:
+    the raw daily total against the corrected / raw ratio, and the corrected daily total against the ratio (bins TOTAL_EDGES, RATIO_EDGES;
+    values outside the bins are put in the first or last bin). Days with less raw rain are only counted, as are those of them with a
+    corrected total above BAD_MIN. Saves and returns a dict: 'total_edges', 'ratio_edges', and for each epoch ('1991-2020', '2051-2080')
+    'raw' and 'bc' (counts, total bins x ratio bins), 'n_wet', 'n_dry' and 'n_dry_large'."""
+    out_fp = f"{BC_CHECK_DIR}ratio_histogram_{ens}.pkl"
+    if os.path.exists(out_fp):
+        return pd.read_pickle(out_fp)
+    nt, nr = len(TOTAL_EDGES) - 1, len(RATIO_EDGES) - 1
+    result = {'total_edges': TOTAL_EDGES, 'ratio_edges': RATIO_EDGES}
+    for ep in ['1991-2020', '2051-2080']:
+        result[ep] = {'raw': np.zeros((nt, nr), dtype='int64'), 'bc': np.zeros((nt, nr), dtype='int64'), 'n_wet': 0, 'n_dry': 0, 'n_dry_large': 0}
+    land = None
+    for hy in years:
+        bc, raw = bc_daily_year(ens, hy), raw_daily_year(ens, hy)
+        if land is None: land = np.isfinite(bc).all(0)
+        bc, raw = bc[:, land].ravel(), raw[:, land].ravel()
+        r = result['1991-2020' if hy <= 2020 else '2051-2080']
+
+        # Days with (almost) no raw rain: the ratio has no meaning, so they are only counted
+        wet = raw >= RAW_WET
+        r['n_dry'] += int((~wet).sum()); r['n_dry_large'] += int(((~wet) & (bc > BAD_MIN)).sum()); r['n_wet'] += int(wet.sum())
+
+        # Bin index of each wet day, with values outside the bins put in the first or last bin
+        ratio = bc[wet] / raw[wet]
+        it = lambda v: np.clip(np.searchsorted(TOTAL_EDGES, v) - 1, 0, nt - 1)
+        ir = np.clip(np.searchsorted(RATIO_EDGES, ratio) - 1, 0, nr - 1)
+        np.add.at(r['raw'], (it(raw[wet]), ir), 1); np.add.at(r['bc'], (it(bc[wet]), ir), 1)
     os.makedirs(BC_CHECK_DIR, exist_ok=True)
     pd.to_pickle(result, out_fp)
     return result
