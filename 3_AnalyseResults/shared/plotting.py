@@ -165,7 +165,7 @@ VARIABLE_LABELS = {
     "peak_cell_elev_avg": "Mean elevation", "peak_cell_elev_min": "Minimum elevation", "peak_cell_urban_prop": "Urban fraction",
     # Outcome, checks and groupings
     "prop_floodable_area_flooded": "Flooding (% of the floodable area)", "random_variable": "Random variable (check)",
-    "cluster": "Cluster", "cluster_7": "Cluster", "region": "Region", "geo_region": "Region", "epoch": "Epoch", "period": "Period", "season": "Season"}
+    "cluster": "Cluster", **{f"cluster_{k}": "Cluster" for k in range(2, 11)}, "region": "Region", "geo_region": "Region", "epoch": "Epoch", "period": "Period", "season": "Season"}
 
 def var_label(column, units=True):
     """Readable name of an event column (VARIABLE_LABELS), or the column itself. units=False drops the part in brackets."""
@@ -208,7 +208,7 @@ def plot_flood_curves(t, lines, order=None, panel_order=None, panels=None, x="in
         axes.append(fig.add_subplot(gs[r + top, c], sharey=axes[-1] if (axes and not top) else None))
         draw(axes[-1], t if g is None else t.xs(g, level=panels), title if g is None else panel_format.format(g))
     for ax in axes:
-        ax.set_xlabel("Peak rainfall intensity (mm/hr)" if x == "intensity_bin" else x)
+        ax.set_xlabel({"intensity_bin": "Peak rainfall intensity (mm/hr)", "loading_bin": "D50 (% of the event)"}.get(x, x))
     axes[0 if top else 0].set_ylabel(ylabel)
     handles, labels = axes[0].get_legend_handles_labels()
     # One panel: legend to the right of the plot. Several panels: one legend across the top

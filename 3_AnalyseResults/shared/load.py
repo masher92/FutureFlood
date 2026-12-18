@@ -2,7 +2,7 @@ import os, sys
 import numpy as np
 import pandas as pd
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../2_ProcessEvents'))  # find config.py from any working directory
-from config import FINAL_TABLE, SOIL_FORMULA_RENAMES
+from config import FINAL_TABLE, SOIL_FORMULA_RENAMES, CLUSTER_COL
 from spatial import add_geometries
 
 # ── Shared definitions: change here, not in notebooks ─────────────────────────────
@@ -31,7 +31,7 @@ BINS = {"intensity_bin": ("rainpeak_peak_value", INT_BINS), "loading_bin": ("d50
 
 # Names of the standard event groupings (columns made by load_events with bins / periods / epochs / seasons / regions),
 # for settings such as LINES and PANELS in 2_FloodResponse/FloodResponseCurves.
-GROUPS = {"period": "period", "epoch": "epoch", "region": "geo_region", "cluster": "cluster_7", "moisture": "moisture_class", "season": "season",
+GROUPS = {"period": "period", "epoch": "epoch", "region": "geo_region", "cluster": CLUSTER_COL, "moisture": "moisture_class", "season": "season",
           "length": "length_bin", "d50": "loading_bin", "peak_share": "peak_class", "hc": "hc_bin", "accumulation": "accumulation_bin",
           "modality": "modality"}
 SEASON_ORDER = ["DJF", "MAM", "JJA", "SON"]

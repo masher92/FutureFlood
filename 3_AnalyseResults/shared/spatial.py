@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import geopandas as gpd
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../2_ProcessEvents'))  # find config.py from any working directory
-from config import REGIONS_SHP, CATCHMENTS
+from config import REGIONS_SHP, CATCHMENTS, CLUSTER_COL
 
 # Standard plotting order of the UKCP18 regions (north to south)
 REGION_ORDER = ["North Scotland", "East Scotland", "West Scotland", "North West England", "North East England", "Yorkshire and Humber",
@@ -89,7 +89,7 @@ def block_grid(df, block, x="rainpeak_x_coord", y="rainpeak_y_coord"):
 # Spatial units for per-place statistics
 # ----------------------------------------------------------------
 
-UNIT_KEYS = {"block": ["gx", "gy"], "cell": ["gx", "gy"], "region": ["geo_region"], "catchment": ["catchment_num"], "cluster": ["cluster_7"]}
+UNIT_KEYS = {"block": ["gx", "gy"], "cell": ["gx", "gy"], "region": ["geo_region"], "catchment": ["catchment_num"], "cluster": [CLUSTER_COL]}
 
 def add_unit(df, scale, block=25_000, x="rainpeak_x_coord", y="rainpeak_y_coord"):
     """Add the unit of each event for `scale` and return (df, keys). "block": block x block m squares and "cell": the 5 km cell,
@@ -134,8 +134,8 @@ def add_places(df, kind, names=None, radius=25_000):
 
 def group_area_km2(col):
     """Area (km²) of each group of a GROUPS column: clusters from the 5 km cluster map (25 km² per cell), regions from their shapes."""
-    if col == "cluster_7":
+    if col == CLUSTER_COL:
         from config import CLUSTER_MAP
-        return pd.read_pickle(CLUSTER_MAP).cluster_7.value_counts().sort_index() * 25.0
+        return pd.read_pickle(CLUSTER_MAP)[CLUSTER_COL].value_counts().sort_index() * 25.0
     if col == "geo_region": return area_shapes("region").geometry.area / 1e6
     return None

@@ -1,3 +1,4 @@
+import os
 import geopandas as gpd
 import pandas as pd
 
@@ -21,6 +22,9 @@ SOIL_FORMULA_RENAMES = {"sat_at_peak_new": "sat_at_peak_v5", "sat_at_peak_old": 
                         "sat_max": "sat_max_v5", "sat_min": "sat_min_v5", "pct_over1": "pct_over1_v5", "pct_under0": "pct_under0_v5"}
 FINAL_TABLE     = OUT_DIR + "all_catchments_final.pkl"                   # the table analysis should read
 CLUSTER_MAP     = OUT_DIR + "5km_cluster.pkl"                            # 5 km landscape clusters (step 6): one row per cell
+# Which clustering the analysis uses: a column of CLUSTER_MAP (cluster_4 ... cluster_7; step 7 adds all of them to the events).
+# FF_CLUSTER_COL=cluster_5 sets it for one run without changing this file.
+CLUSTER_COL     = os.environ.get("FF_CLUSTER_COL", "cluster_7")
 SOIL_STATIC_DIR = DATA_DIR + "SoilStaticVariables/"
 SOIL_INFO_DIR   = DATA_DIR + "SoilInfo/"
 CATCHMENT_SHP   = DATA_DIR + "CatchmentShapefiles/hyd_areas_GB_with_subcatchments.shp"
@@ -28,7 +32,6 @@ RAWLS_LOOKUP_FP = DATA_DIR + "Rawls_soil_lookup.csv"
 ITL2_SHP        = DATA_DIR + "ITL2_JAN_2021_UK_BGC/ITL2_JAN_2021_UK_BGC_V2.shp"  # ITL2 regions
 
 # Random forest outputs (3_AnalyseResults/4_RandomForest). FF_MODEL_DIR, set by check_notebooks.py, sends them to a test folder instead.
-import os
 MODEL_DIR       = os.environ.get("FF_MODEL_DIR", DATA_DIR + "Models/")   # final models (notebook 5)
 TUNED_PARAMS_FP = MODEL_DIR + "rf_tuned_params_{predictors}.json"        # tuned parameters of each predictor set (written by notebook 3; fill in with .format)
 EVAL_DIR        = MODEL_DIR + "evaluation/"                              # metrics and importances of each evaluation run (notebooks 4, 4b)

@@ -27,6 +27,8 @@ RUNS = {
     "maps_block":     (A + "3_FutureRisk/FutureFloodRiskSpatialVariation.ipynb", {"SCALE": '"block"', "BLOCK": "30_000", "PER": '"member"'}, False),
     "clusters":       ("2_ProcessEvents/6.ClusterAnalysis.ipynb", {"SAVE_CLUSTERS": "False"}, False),
     "response":       (A + "2_FloodResponse/FloodResponseCurves.ipynb", {"LINES": '"cluster"', "PANELS": "None", "PANEL_HEIGHT": "3.7", "FIG_WIDTH": "3.6", "LEGEND_LOC": '"upper left"', "SHOW_TITLE": "False"}, False),
+    "response_d50":   (A + "2_FloodResponse/FloodResponseCurves.ipynb", {"LINES": '"cluster"', "PANELS": "None", "X": '"loading_bin"', "TIMING_EVENTS": "True", "PANEL_HEIGHT": "3.7",
+                                                                        "FIG_WIDTH": "3.6", "LEGEND_LOC": '"upper left"', "SHOW_TITLE": "False"}, False),
     "timing":         (A + "2_FloodResponse/StormTimingEffect.ipynb", {"BY": '"cluster"', "TIMING": '"d50"'}, False),
     "observed":       (A + "4_RandomForest/1. CompareModels.ipynb", {"COMPARE": '"predictors"', "PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True),
     "importance":     (A + "4_RandomForest/4. EvaluateAndExplain.ipynb", {"PREDICTORS": '"full"', "MODEL_SETTINGS": '"tuned"'}, True),
